@@ -3012,7 +3012,7 @@
 
   <!-- MOBILE NAVIGATION DRAWER & BACKDROP -->
   <div class="drawer-backdrop" id="drawerBackdrop" onclick="toggleMobileDrawer(false)"></div>
-  <aside class="mobile-nav-drawer" id="mobileNavDrawer" aria-label="Mobile Navigation" aria-hidden="true">
+  <aside class="mobile-nav-drawer" id="mobileNavDrawer" aria-label="Mobile Navigation" aria-hidden="true" inert>
     <div class="drawer-header">
       <span class="brand-name" style="cursor: default;">
         <span class="brand-logo-mark" aria-hidden="true">🚘</span>
@@ -4480,6 +4480,30 @@
       }
     };
 
+    function safeStorageGet(key) {
+      try {
+        return localStorage.getItem(key);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function safeStorageSet(key, value) {
+      try {
+        localStorage.setItem(key, value);
+      } catch (e) {
+        // Ignore storage write restrictions
+      }
+    }
+
+    function safeStorageRemove(key) {
+      try {
+        localStorage.removeItem(key);
+      } catch (e) {
+        // Ignore storage remove restrictions
+      }
+    }
+
     function createFallbackImage(labelText) {
       const safeLabel = String(labelText || 'Sateri Travels').slice(0, 34);
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500">
@@ -4916,7 +4940,7 @@
       'boot'
     ];
 
-    let currentLang = localStorage.getItem('travelLang') || 'en';
+    let currentLang = safeStorageGet('travelLang') || 'en';
     let selectedCar = fleetData[1];
     let activeGalleryAngle = 'front';
     let currentPage = 'page1';
@@ -4957,8 +4981,12 @@
       drawer.classList.toggle('open', isOpen);
       backdrop.classList.toggle('open', isOpen);
       drawer.setAttribute('aria-hidden', String(!isOpen));
+      drawer.inert = !isOpen;
       btn.setAttribute('aria-expanded', String(isOpen));
       document.body.style.overflow = isOpen ? 'hidden' : '';
+      if (!isOpen && document.activeElement && drawer.contains(document.activeElement)) {
+        btn.focus();
+      }
     }
 
     function handleSectionNav(hashSelector) {
@@ -4973,7 +5001,7 @@
 
     function getSavedUser() {
       try {
-        return JSON.parse(localStorage.getItem('travelUser'));
+        return JSON.parse(safeStorageGet('travelUser'));
       } catch (e) {
         return null;
       }
@@ -5545,161 +5573,96 @@
       document.getElementById('displayDropAddr').textContent = dropLocationData.address || '—';
     }
 
-    function formatDuration(minutes) {
-      const t = translations[currentLang];
-      const rounded = Math.max(1, Math.round(minutes));
-      if (rounded < 60) {
-        return t.minsOnly(rounded);
-      }
-      const hrs = Math.floor(rounded / 60);
-      const mins = rounded % 60;
+    function formatDurationFromSeconds(totalSeconds, t) {
+      const totalMins = Math.max(1, Math.round(totalSeconds / 60));
+      if (totalMins < 60) return t.minsOnly(totalMins);
+      const hrs = Math.floor(totalMins / 60);
+      const mins = totalMins % 60;
       return t.hrsMins(hrs, mins);
     }
 
-    async function geocodeIfMissingCoords(locObj) {
-      if (typeof locObj.lat === 'number' && typeof locObj.lng === 'number') {
-        return true;
-      }
-      const query = (locObj.name || '').trim();
-      if (!query) return false;
-
-      if (window.google && window.google.maps && window.google.maps.Geocoder) {
-        return await new Promise((resolve) => {
-          const geocoder = new google.maps.Geocoder();
-          geocoder.geocode({ address: query }, (results, status) => {
-            if (status === 'OK' && results && results[0]) {
-              locObj.lat = results[0].geometry.location.lat();
-              locObj.lng = results[0].geometry.location.lng();
-              if (!locObj.address || locObj.address === locObj.name) {
-                locObj.address = results[0].formatted_address;
-              }
-              resolve(true);
-            } else {
-              resolve(false);
-            }
-          });
-        });
-      }
-
-      try {
-        const resp = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`);
-        const data = await resp.json();
-        if (Array.isArray(data) && data.length > 0) {
-          locObj.lat = parseFloat(data[0].lat);
-          locObj.lng = parseFloat(data[0].lon);
-          if (!locObj.address || locObj.address === locObj.name) {
-            locObj.address = data[0].display_name || query;
-          }
-          return true;
-        }
-      } catch (e) {
-        // Ignore transient lookup failure
-      }
-      return false;
-    }
-
     async function recalculateTripMetrics() {
-      const seq = ++routeCalcSeq;
       const t = translations[currentLang];
+      const seq = ++routeCalcSeq;
       const tripType = document.getElementById('tripType').value;
-      const multiplier = tripType === 'Round Trip' ? 2 : 1;
+      const multiplier = (tripType === 'Round Trip') ? 2 : 1;
 
-      document.getElementById('valDistanceMetric').textContent = t.calculatingText;
-      document.getElementById('valDurationMetric').textContent = t.calculatingText;
+      const hasPickupCoords = typeof pickupLocationData.lat === 'number' && typeof pickupLocationData.lng === 'number';
+      const hasDropCoords = typeof dropLocationData.lat === 'number' && typeof dropLocationData.lng === 'number';
 
-      await Promise.all([
-        geocodeIfMissingCoords(pickupLocationData),
-        geocodeIfMissingCoords(dropLocationData),
-        ...intermediateStops.map(stop => geocodeIfMissingCoords(stop))
-      ]);
-
-      if (seq !== routeCalcSeq) return;
-
-      const points = [];
-      if (typeof pickupLocationData.lat === 'number' && typeof pickupLocationData.lng === 'number') {
-        points.push({ lat: pickupLocationData.lat, lng: pickupLocationData.lng });
-      }
-      intermediateStops.forEach(s => {
-        if (typeof s.lat === 'number' && typeof s.lng === 'number') {
-          points.push({ lat: s.lat, lng: s.lng });
-        }
-      });
-      if (typeof dropLocationData.lat === 'number' && typeof dropLocationData.lng === 'number') {
-        points.push({ lat: dropLocationData.lat, lng: dropLocationData.lng });
-      }
-
-      if (points.length < 2) {
-        computedDistanceLabel = '—';
-        computedDurationLabel = '—';
+      if (!hasPickupCoords || !hasDropCoords) {
+        computedDistanceLabel = t.calculatingText;
+        computedDurationLabel = t.calculatingText;
         document.getElementById('valDistanceMetric').textContent = computedDistanceLabel;
         document.getElementById('valDurationMetric').textContent = computedDurationLabel;
         document.getElementById('routeStatusNote').textContent = t.routeNeedCoordsNote;
+        renderRoutePreviewFallback();
         syncBookingInfo();
         return;
       }
 
-      updateGoogleMapsLinks();
+      document.getElementById('valDistanceMetric').textContent = t.calculatingText;
+      document.getElementById('valDurationMetric').textContent = t.calculatingText;
+
+      const validStops = intermediateStops.filter(
+        s => typeof s.lat === 'number' && typeof s.lng === 'number'
+      );
 
       if (window.google && window.google.maps && window.google.maps.DirectionsService) {
-        const ds = new google.maps.DirectionsService();
-        const origin = points[0];
-        const destination = points[points.length - 1];
-        const waypoints = points.slice(1, -1).map(p => ({ location: p, stopover: true }));
-
-        ds.route({
-          origin,
-          destination,
-          waypoints,
+        const service = new google.maps.DirectionsService();
+        service.route({
+          origin: { lat: pickupLocationData.lat, lng: pickupLocationData.lng },
+          destination: { lat: dropLocationData.lat, lng: dropLocationData.lng },
+          waypoints: validStops.map(s => ({ location: { lat: s.lat, lng: s.lng }, stopover: true })),
           travelMode: google.maps.TravelMode.DRIVING
         }, (result, status) => {
           if (seq !== routeCalcSeq) return;
           if (status === 'OK' && result && result.routes && result.routes[0]) {
-            let totalMeters = 0;
-            let totalSeconds = 0;
+            let meters = 0;
+            let seconds = 0;
             result.routes[0].legs.forEach(leg => {
-              totalMeters += leg.distance.value;
-              totalSeconds += leg.duration.value;
+              meters += leg.distance.value;
+              seconds += leg.duration.value;
             });
-
-            const totalKm = (totalMeters / 1000) * multiplier;
-            const totalMinutes = (totalSeconds / 60) * multiplier;
-
-            computedDistanceLabel = t.kmUnit(totalKm);
-            computedDurationLabel = formatDuration(totalMinutes);
+            const km = (meters / 1000) * multiplier;
+            computedDistanceLabel = t.kmUnit(km);
+            computedDurationLabel = formatDurationFromSeconds(seconds * multiplier, t);
             document.getElementById('valDistanceMetric').textContent = computedDistanceLabel;
             document.getElementById('valDurationMetric').textContent = computedDurationLabel;
             document.getElementById('routeStatusNote').textContent = t.routeReadyNote('Google Maps Directions');
-            renderRoutePreviewOnMap(points, result);
+            renderGoogleDirectionsPreview(result);
             syncBookingInfo();
-            return;
+          } else {
+            computeOsrmOrFallback(seq, validStops, multiplier, t);
           }
-          calculateViaOSRM(seq, points, multiplier);
         });
         return;
       }
 
-      await calculateViaOSRM(seq, points, multiplier);
+      computeOsrmOrFallback(seq, validStops, multiplier, t);
     }
 
-    async function calculateViaOSRM(seq, points, multiplier) {
-      const t = translations[currentLang];
-      const coordsParam = points.map(p => `${p.lng},${p.lat}`).join(';');
+    async function computeOsrmOrFallback(seq, validStops, multiplier, t) {
+      const points = [
+        `${pickupLocationData.lng},${pickupLocationData.lat}`,
+        ...validStops.map(s => `${s.lng},${s.lat}`),
+        `${dropLocationData.lng},${dropLocationData.lat}`
+      ].join(';');
 
       try {
-        const resp = await fetch(`https://router.project-osrm.org/route/v1/driving/${coordsParam}?overview=full&geometries=geojson`);
+        const url = `https://router.project-osrm.org/route/v1/driving/${points}?overview=full&geometries=geojson`;
+        const resp = await fetch(url);
         const data = await resp.json();
         if (seq !== routeCalcSeq) return;
-
         if (data && data.code === 'Ok' && data.routes && data.routes[0]) {
-          const totalKm = (data.routes[0].distance / 1000) * multiplier;
-          const totalMinutes = (data.routes[0].duration / 60) * multiplier;
-
-          computedDistanceLabel = t.kmUnit(totalKm);
-          computedDurationLabel = formatDuration(totalMinutes);
+          const route = data.routes[0];
+          const km = (route.distance / 1000) * multiplier;
+          computedDistanceLabel = t.kmUnit(km);
+          computedDurationLabel = formatDurationFromSeconds(route.duration * multiplier, t);
           document.getElementById('valDistanceMetric').textContent = computedDistanceLabel;
           document.getElementById('valDurationMetric').textContent = computedDurationLabel;
           document.getElementById('routeStatusNote').textContent = t.routeReadyNote('OSRM Road Routing');
-          renderRoutePreviewOnMap(points, null, data.routes[0].geometry);
+          renderOsrmRoutePreview(route.geometry.coordinates, validStops);
           syncBookingInfo();
           return;
         }
@@ -5708,19 +5671,23 @@
       }
 
       if (seq !== routeCalcSeq) return;
+      const allCoords = [
+        [pickupLocationData.lat, pickupLocationData.lng],
+        ...validStops.map(s => [s.lat, s.lng]),
+        [dropLocationData.lat, dropLocationData.lng]
+      ];
       let straightKm = 0;
-      for (let i = 0; i < points.length - 1; i++) {
-        straightKm += haversineKm(points[i].lat, points[i].lng, points[i + 1].lat, points[i + 1].lng);
+      for (let i = 0; i < allCoords.length - 1; i++) {
+        straightKm += haversineKm(allCoords[i][0], allCoords[i][1], allCoords[i + 1][0], allCoords[i + 1][1]);
       }
-      const totalKm = straightKm * 1.25 * multiplier;
-      const totalMinutes = (totalKm / 42) * 60;
-
-      computedDistanceLabel = t.kmUnit(totalKm);
-      computedDurationLabel = formatDuration(totalMinutes);
+      const roadKm = straightKm * 1.28 * multiplier;
+      const estSeconds = (roadKm / 42) * 3600;
+      computedDistanceLabel = t.kmUnit(roadKm);
+      computedDurationLabel = formatDurationFromSeconds(estSeconds, t);
       document.getElementById('valDistanceMetric').textContent = computedDistanceLabel;
       document.getElementById('valDurationMetric').textContent = computedDurationLabel;
-      document.getElementById('routeStatusNote').textContent = t.routeReadyNote('Road Estimate Fallback');
-      renderRoutePreviewOnMap(points, null, null);
+      document.getElementById('routeStatusNote').textContent = t.routeReadyNote('Coordinate Road Estimate');
+      renderRoutePreviewFallback();
       syncBookingInfo();
     }
 
@@ -5735,69 +5702,148 @@
       return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
-    function renderRoutePreviewOnMap(points, gDirectionsResult, osrmGeometry) {
+    function renderGoogleDirectionsPreview(directionsResult) {
       const container = document.getElementById('routePreviewCanvas');
-
-      if (window.google && window.google.maps) {
-        if (!routePreviewGMap) {
-          routePreviewGMap = new google.maps.Map(container, {
-            center: points[0],
-            zoom: 11,
-            mapTypeControl: false,
-            streetViewControl: false
-          });
-          routePreviewDirectionsRenderer = new google.maps.DirectionsRenderer({
-            map: routePreviewGMap,
-            suppressMarkers: false
-          });
-        }
-
-        if (gDirectionsResult) {
-          routePreviewDirectionsRenderer.setDirections(gDirectionsResult);
-        } else {
-          const bounds = new google.maps.LatLngBounds();
-          points.forEach(p => {
-            bounds.extend(p);
-            new google.maps.Marker({ position: p, map: routePreviewGMap });
-          });
-          routePreviewGMap.fitBounds(bounds);
-        }
-        return;
-      }
-
-      const lats = points.map(p => p.lat);
-      const lngs = points.map(p => p.lng);
-      if (osrmGeometry && Array.isArray(osrmGeometry.coordinates)) {
-        osrmGeometry.coordinates.forEach(c => {
-          lngs.push(c[0]);
-          lats.push(c[1]);
+      if (!routePreviewGMap) {
+        routePreviewGMap = new google.maps.Map(container, {
+          center: { lat: pickupLocationData.lat, lng: pickupLocationData.lng },
+          zoom: 11,
+          mapTypeControl: false,
+          streetViewControl: false
+        });
+        routePreviewDirectionsRenderer = new google.maps.DirectionsRenderer({
+          map: routePreviewGMap,
+          polylineOptions: { strokeColor: '#159B65', strokeWeight: 5 }
         });
       }
+      routePreviewDirectionsRenderer.setDirections(directionsResult);
+    }
 
-      const minLat = Math.min(...lats);
-      const maxLat = Math.max(...lats);
-      const minLng = Math.min(...lngs);
-      const maxLng = Math.max(...lngs);
-      const padLat = Math.max((maxLat - minLat) * 0.25, 0.03);
-      const padLng = Math.max((maxLng - minLng) * 0.25, 0.03);
-
-      const bbox = `${(minLng - padLng).toFixed(5)}%2C${(minLat - padLat).toFixed(5)}%2C${(maxLng + padLng).toFixed(5)}%2C${(maxLat + padLat).toFixed(5)}`;
-      const markerParam = `&marker=${points[0].lat.toFixed(5)}%2C${points[0].lng.toFixed(5)}`;
+    function renderOsrmRoutePreview(coordsLngLat, validStops) {
+      routePreviewGMap = null;
+      const container = document.getElementById('routePreviewCanvas');
+      const lats = [pickupLocationData.lat, ...validStops.map(s => s.lat), dropLocationData.lat];
+      const lons = [pickupLocationData.lng, ...validStops.map(s => s.lng), dropLocationData.lng];
+      const minLon = (Math.min(...lons) - 0.03).toFixed(5);
+      const maxLon = (Math.max(...lons) + 0.03).toFixed(5);
+      const minLat = (Math.min(...lats) - 0.03).toFixed(5);
+      const maxLat = (Math.max(...lats) + 0.03).toFixed(5);
 
       container.innerHTML = `
         <iframe
           title="Route Preview Map"
           style="width:100%;height:100%;border:0;"
           loading="lazy"
-          src="https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik${markerParam}">
+          src="https://www.openstreetmap.org/export/embed.html?bbox=${minLon}%2C${minLat}%2C${maxLon}%2C${maxLat}&layer=mapnik&marker=${pickupLocationData.lat}%2C${pickupLocationData.lng}">
         </iframe>
       `;
     }
 
+    function renderRoutePreviewFallback() {
+      const validStops = intermediateStops.filter(s => typeof s.lat === 'number' && typeof s.lng === 'number');
+      renderOsrmRoutePreview([], validStops);
+    }
+
+    function validateField(fieldId) {
+      const t = translations[currentLang];
+      const el = document.getElementById(fieldId);
+      const errMap = {
+        tripType: 'errTripType',
+        pickupDate: 'errPickupDate',
+        pickupTime: 'errPickupTime',
+        pickupLocation: 'errPickupLocation',
+        dropLocation: 'errDropLocation',
+        custName: 'errCustName',
+        custPhone: 'errCustPhone',
+        passengerCount: 'errPassengerCount'
+      };
+      const errEl = document.getElementById(errMap[fieldId]);
+      if (!el || !errEl) return true;
+
+      let message = '';
+      const val = (el.value || '').trim();
+
+      if (fieldId === 'pickupDate') {
+        const minDate = el.getAttribute('min') || getTodayISO();
+        if (!val) message = t.errRequired;
+        else if (val < minDate) message = t.errInvalidDate;
+      } else if (fieldId === 'custPhone') {
+        const digits = val.replace(/\D/g, '');
+        if (!val) message = t.errRequired;
+        else if (digits.length < 10 || digits.length > 15) message = t.errInvalidPhone;
+      } else if (fieldId === 'passengerCount') {
+        const num = parseInt(val, 10);
+        if (!val) message = t.errRequired;
+        else if (Number.isNaN(num) || num < 1 || num > 17) message = t.errInvalidPassengers;
+      } else if (fieldId === 'pickupLocation' || fieldId === 'dropLocation') {
+        if (!val) message = t.errLocationRequired;
+      } else {
+        if (!val) message = t.errRequired;
+      }
+
+      if (message) {
+        el.classList.add('input-error');
+        errEl.textContent = message;
+        errEl.classList.add('visible');
+        return false;
+      } else {
+        el.classList.remove('input-error');
+        errEl.textContent = '';
+        errEl.classList.remove('visible');
+        return true;
+      }
+    }
+
+    function validatePage2Form() {
+      const fields = [
+        'tripType',
+        'pickupDate',
+        'pickupTime',
+        'pickupLocation',
+        'dropLocation',
+        'custName',
+        'custPhone',
+        'passengerCount'
+      ];
+      let firstInvalid = null;
+      let allValid = true;
+      fields.forEach(id => {
+        const ok = validateField(id);
+        if (!ok) {
+          allValid = false;
+          if (!firstInvalid) firstInvalid = document.getElementById(id);
+        }
+      });
+      if (!allValid && firstInvalid) {
+        firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        firstInvalid.focus();
+      }
+      return allValid;
+    }
+
+    function handlePage2Submit(event) {
+      event.preventDefault();
+      if (!validatePage2Form()) {
+        showToast(translations[currentLang].fillPage2Toast);
+        return;
+      }
+      syncBookingInfo();
+      showPage('page3');
+    }
+
+    function goToPage3() {
+      syncBookingInfo();
+      showPage('page3');
+    }
+
+    function goToPage4() {
+      syncBookingInfo();
+      openVehicleDetailsPage(selectedCar.id);
+    }
+
     function setLanguage(lang) {
       currentLang = lang;
-      localStorage.setItem('travelLang', lang);
-      document.documentElement.lang = lang === 'mr' ? 'mr' : 'en';
+      safeStorageSet('travelLang', lang);
 
       document.getElementById('langEnBtn').classList.toggle('active', lang === 'en');
       document.getElementById('langMrBtn').classList.toggle('active', lang === 'mr');
@@ -5817,7 +5863,6 @@
       document.getElementById('drawerLinkReviews').textContent = t.navReviews;
       document.getElementById('drawerLinkSupport').textContent = t.navSupport;
       document.getElementById('drawerProfileBtn').textContent = `👤 ${t.profileDefault}`;
-      document.getElementById('drawerBookCta').textContent = currentPage === 'page1' ? t.bookRide : t.backHome;
 
       document.getElementById('heroBadge').textContent = t.heroBadge;
       document.getElementById('heroTitle').textContent = t.heroTitle;
@@ -6020,39 +6065,35 @@
 
       document.getElementById('profModalTitle').textContent = t.profModalTitle;
       document.getElementById('lblProfName').textContent = t.lblName;
+      document.getElementById('profUserName').placeholder = t.phName;
       document.getElementById('lblProfPhone').textContent = t.lblPhone;
+      document.getElementById('profUserPhone').placeholder = t.phPhone;
       document.getElementById('btnSaveProf').textContent = t.btnSaveProf;
       document.getElementById('logoutBtn').textContent = t.btnLogout;
+
       document.getElementById('sumModalTitle').textContent = t.sumModalTitle;
       document.getElementById('sumModalSub').textContent = t.sumModalSub;
       document.getElementById('whatsappLink').textContent = t.btnWhatsapp;
       document.getElementById('btnEditDetails').textContent = t.btnEditDetails;
 
-      document.getElementById('navSwitchBtn').textContent = currentPage === 'page1' ? t.bookRide : t.backHome;
       syncUIWithUser();
+      renderStopsList();
       renderHomePopularVehicles();
       renderCarCards();
-      renderStopsList();
       renderVehicleDetailsPage(selectedCar);
       syncBookingInfo();
       recalculateTripMetrics();
     }
 
     function showPage(pageId) {
-      document.querySelectorAll('.page-view').forEach(view => view.classList.remove('active-page'));
+      currentPage = pageId;
+      document.querySelectorAll('.page-view').forEach(p => p.classList.remove('active-page'));
       const target = document.getElementById(pageId);
       if (target) target.classList.add('active-page');
-      currentPage = pageId;
 
-      const t = translations[currentLang];
-      document.getElementById('navSwitchBtn').textContent = pageId === 'page1' ? t.bookRide : t.backHome;
-      document.getElementById('drawerBookCta').textContent = pageId === 'page1' ? t.bookRide : t.backHome;
-
-      if (pageId === 'page1') {
-        renderHomePopularVehicles();
-      } else if (pageId === 'page2') {
-        renderStopsList();
+      if (pageId === 'page2') {
         updateGoogleMapsLinks();
+        renderStopsList();
         recalculateTripMetrics();
       } else if (pageId === 'page3') {
         renderCarCards();
@@ -6062,385 +6103,22 @@
         syncBookingInfo();
       }
 
+      updateHeaderNavButton();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     function handleHeaderNav() {
-      showPage(currentPage === 'page1' ? 'page2' : 'page1');
+      if (currentPage === 'page1') showPage('page2');
+      else showPage('page1');
     }
 
-    function renderHomePopularVehicles() {
-      const grid = document.getElementById('homeFleetGrid');
+    function updateHeaderNavButton() {
       const t = translations[currentLang];
-      const featuredIds = ['ertiga', 'punch', 'hexa', 'traveller13'];
-      const featuredCars = featuredIds
-        .map(id => fleetData.find(car => car.id === id))
-        .filter(Boolean);
-
-      grid.innerHTML = '';
-      featuredCars.forEach(car => {
-        const card = document.createElement('div');
-        card.className = 'home-car-card';
-        card.onclick = () => openVehicleDetailsPage(car.id);
-        card.innerHTML = `
-          <div>
-            <div class="home-car-img">
-              <img src="${car.cardPhoto}" alt="${escapeAttr(car.name[currentLang])}" />
-            </div>
-            <div class="home-car-top">
-              <span class="home-car-tag">${car.category[currentLang]}</span>
-              <span class="home-car-seats">${car.seats[currentLang]} • ${car.ac[currentLang]}</span>
-            </div>
-            <div class="home-car-title">${car.name[currentLang]}</div>
-            <div class="home-car-sub">${car.luggage[currentLang]} • ${car.availability[currentLang]}</div>
-          </div>
-          <div class="home-car-footer">
-            <span class="home-car-price">${car.rate[currentLang]}</span>
-            <span class="home-car-link">${t.homeCardInspect}</span>
-          </div>
-        `;
-        const imgEl = card.querySelector('img');
-        applyImageFallback(imgEl, car.name[currentLang]);
-        grid.appendChild(card);
-      });
-    }
-
-    function validateField(fieldId) {
-      const t = translations[currentLang];
-      const el = document.getElementById(fieldId);
-      const errEl = document.getElementById('err' + fieldId.charAt(0).toUpperCase() + fieldId.slice(1));
-      if (!el || !errEl) return true;
-
-      let message = '';
-      const val = (el.value || '').trim();
-
-      if (fieldId === 'tripType' && !val) {
-        message = t.errRequired;
-      } else if (fieldId === 'pickupDate') {
-        const today = getTodayISO();
-        if (!val) message = t.errRequired;
-        else if (val < today) message = t.errInvalidDate;
-      } else if (fieldId === 'pickupTime' && !val) {
-        message = t.errRequired;
-      } else if (fieldId === 'pickupLocation' && !val) {
-        message = t.errLocationRequired;
-      } else if (fieldId === 'dropLocation' && !val) {
-        message = t.errLocationRequired;
-      } else if (fieldId === 'custName' && !val) {
-        message = t.errRequired;
-      } else if (fieldId === 'custPhone') {
-        const digits = val.replace(/\D/g, '');
-        if (!val) message = t.errRequired;
-        else if (digits.length < 10) message = t.errInvalidPhone;
-      } else if (fieldId === 'passengerCount') {
-        const num = parseInt(val, 10);
-        if (!val || Number.isNaN(num) || num < 1) message = t.errInvalidPassengers;
-      }
-
-      if (message) {
-        el.classList.add('input-error');
-        errEl.textContent = message;
-        errEl.classList.add('visible');
-        return false;
-      } else {
-        el.classList.remove('input-error');
-        errEl.textContent = '';
-        errEl.classList.remove('visible');
-        return true;
-      }
-    }
-
-    function validatePage2Form() {
-      const fields = ['tripType', 'pickupDate', 'pickupTime', 'pickupLocation', 'dropLocation', 'custName', 'custPhone', 'passengerCount'];
-      let firstInvalid = null;
-      fields.forEach(id => {
-        const ok = validateField(id);
-        if (!ok && !firstInvalid) firstInvalid = document.getElementById(id);
-      });
-      if (firstInvalid) {
-        firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        firstInvalid.focus();
-        return false;
-      }
-      return true;
-    }
-
-    function handlePage2Submit(event) {
-      event.preventDefault();
-      if (!validatePage2Form()) {
-        showToast(translations[currentLang].fillPage2Toast);
-        return;
-      }
-      syncBookingInfo();
-      recalculateTripMetrics();
-      showPage('page3');
-    }
-
-    function goToPage3() {
-      if (!validatePage2Form()) {
-        showToast(translations[currentLang].fillPage2Toast);
-        return;
-      }
-      syncBookingInfo();
-      showPage('page3');
-    }
-
-    function goToPage4() {
-      if (!validatePage2Form()) {
-        showToast(translations[currentLang].fillPage2Toast);
-        return;
-      }
-      openVehicleDetailsPage(selectedCar.id);
-    }
-
-    function renderCarCards() {
-      const grid = document.getElementById('carGrid');
-      const t = translations[currentLang];
-      const filtered = getFilteredVehicles();
-
-      document.getElementById('fleetCountBadge').textContent = t.fleetCountLabel(filtered.length);
-      grid.innerHTML = '';
-
-      filtered.forEach(car => {
-        const isSelected = selectedCar && selectedCar.id === car.id;
-        const card = document.createElement('div');
-        card.className = `car-card${isSelected ? ' selected' : ''}`;
-        card.innerHTML = `
-          <div>
-            <div class="car-photo-frame">
-              <img src="${car.cardPhoto}" alt="${escapeAttr(car.name[currentLang])}" />
-              ${isSelected ? `<span class="car-selected-ribbon">${t.selectedRibbon}</span>` : ''}
-            </div>
-            <div class="car-card-top" style="margin-top: 12px;">
-              <span class="car-tag">${car.category[currentLang]}</span>
-              <span class="car-rate-pill">${car.rate[currentLang]}</span>
-            </div>
-            <h3>${car.name[currentLang]}</h3>
-            <div class="car-specs-list">
-              <div class="car-spec-item">💺 <span>${car.seats[currentLang]}</span></div>
-              <div class="car-spec-item">❄️ <span>${car.ac[currentLang]}</span></div>
-              <div class="car-spec-item">🧳 <span>${car.luggage[currentLang]}</span></div>
-              <div class="car-spec-item">🛣️ <span>${car.availability[currentLang]}</span></div>
-            </div>
-          </div>
-          <div class="car-card-actions">
-            <button type="button" class="btn-view-details" onclick="openVehicleDetailsPage('${car.id}', event)">${t.viewDetailsBtn}</button>
-            <button type="button" class="btn-select-car${isSelected ? ' is-selected' : ''}" onclick="selectVehicleForTrip('${car.id}', event)">${isSelected ? t.selectedVehicleBtn : t.selectVehicleBtn}</button>
-          </div>
-        `;
-        const imgEl = card.querySelector('img');
-        applyImageFallback(imgEl, car.name[currentLang]);
-        grid.appendChild(card);
-      });
-    }
-
-    function openVehicleDetailsPage(carId, event) {
-      if (event) event.stopPropagation();
-      const found = fleetData.find(item => item.id === carId);
-      if (found) selectedCar = found;
-      activeGalleryAngle = 'front';
-      renderVehicleDetailsPage(selectedCar);
-      syncBookingInfo();
-      showPage('page4');
-    }
-
-    function renderVehicleDetailsPage(car) {
-      if (!car) return;
-      const t = translations[currentLang];
-
-      document.getElementById('p4BannerTitle').textContent = car.name[currentLang];
-      document.getElementById('p4InfoCarName').textContent = car.name[currentLang];
-      document.getElementById('p4InfoBestFor').textContent = car.bestFor[currentLang];
-      document.getElementById('p4InfoRateBadge').textContent = car.rate[currentLang];
-
-      const infoItems = [
-        { label: t.infoCarName, value: car.name[currentLang] },
-        { label: t.infoCategory, value: car.category[currentLang] },
-        { label: t.infoSeats, value: car.seats[currentLang] },
-        { label: t.infoAc, value: car.ac[currentLang] },
-        { label: t.infoLuggage, value: car.luggage[currentLang] },
-        { label: t.infoRate, value: car.rate[currentLang] },
-        { label: t.infoAvailability, value: car.availability[currentLang] }
-      ];
-
-      const infoGrid = document.getElementById('p4InfoGrid');
-      infoGrid.innerHTML = '';
-      infoItems.forEach(item => {
-        const div = document.createElement('div');
-        div.className = 'spec-card';
-        div.innerHTML = `<div class="spec-card-label">${item.label}</div><div class="spec-card-value">${item.value}</div>`;
-        infoGrid.appendChild(div);
-      });
-
-      const specItems = [
-        { label: t.specFuel, value: car.fuel[currentLang] },
-        { label: t.specDrive, value: car.drive[currentLang] },
-        { label: t.specMaxPassengers, value: car.seats[currentLang] },
-        { label: t.specCabinComfort, value: car.cabinComfort[currentLang] },
-        { label: t.specIdealUse, value: car.bestFor[currentLang] }
-      ];
-
-      const specsGrid = document.getElementById('p4SpecsGrid');
-      specsGrid.innerHTML = '';
-      specItems.forEach(item => {
-        const div = document.createElement('div');
-        div.className = 'spec-card';
-        div.innerHTML = `<div class="spec-card-label">${item.label}</div><div class="spec-card-value">${item.value}</div>`;
-        specsGrid.appendChild(div);
-      });
-
-      const facWrap = document.getElementById('p4FacilitiesWrap');
-      facWrap.innerHTML = '';
-      car.facilities[currentLang].forEach(fac => {
-        const chip = document.createElement('span');
-        chip.className = 'facility-chip';
-        chip.textContent = `✓ ${fac}`;
-        facWrap.appendChild(chip);
-      });
-
-      renderGalleryForCar(car, false);
-    }
-
-    function renderGalleryForCar(car, animate = true) {
-      const t = translations[currentLang];
-      const angleKey = galleryAngleKeys.includes(activeGalleryAngle) ? activeGalleryAngle : 'front';
-      const angleMeta = t.angles[angleKey];
-      const photoUrl = car.gallery[angleKey] || car.cardPhoto;
-      const altText = `${car.name[currentLang]} — ${angleMeta.label}`;
-
-      const activeImg = document.getElementById('galleryActiveImg');
-      if (animate) {
-        activeImg.classList.add('is-fading');
-        setTimeout(() => {
-          activeImg.src = photoUrl;
-          activeImg.alt = altText;
-          applyImageFallback(activeImg, altText);
-          activeImg.classList.remove('is-fading');
-        }, 140);
-      } else {
-        activeImg.src = photoUrl;
-        activeImg.alt = altText;
-        applyImageFallback(activeImg, altText);
-        activeImg.classList.remove('is-fading');
-      }
-
-      document.getElementById('galleryActiveAngle').textContent = angleMeta.label;
-      document.getElementById('galleryActiveTitle').textContent = `${car.name[currentLang]} — ${angleMeta.label}`;
-      document.getElementById('galleryActiveDesc').textContent = angleMeta.desc;
-
-      const thumbsGrid = document.getElementById('galleryThumbsGrid');
-      thumbsGrid.innerHTML = '';
-
-      galleryAngleKeys.forEach(key => {
-        const meta = t.angles[key];
-        const thumbUrl = car.gallery[key] || car.cardPhoto;
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = `gallery-thumb-btn${key === angleKey ? ' active' : ''}`;
-        btn.onclick = () => {
-          activeGalleryAngle = key;
-          renderGalleryForCar(car, true);
-          syncLightboxIfOpen();
-        };
-        btn.innerHTML = `
-          <div class="gallery-thumb-img">
-            <img src="${thumbUrl}" alt="${escapeAttr(car.name[currentLang])} ${escapeAttr(meta.label)}" />
-          </div>
-          <span class="gallery-thumb-label">${meta.label}</span>
-        `;
-        const thumbImg = btn.querySelector('img');
-        applyImageFallback(thumbImg, `${car.name[currentLang]} ${meta.label}`);
-        thumbsGrid.appendChild(btn);
-      });
-
-      syncLightboxIfOpen();
-    }
-
-    function stepGalleryAngle(delta) {
-      const idx = galleryAngleKeys.indexOf(activeGalleryAngle);
-      const safeIdx = idx === -1 ? 0 : idx;
-      const nextIdx = (safeIdx + delta + galleryAngleKeys.length) % galleryAngleKeys.length;
-      activeGalleryAngle = galleryAngleKeys[nextIdx];
-      renderGalleryForCar(selectedCar, true);
-    }
-
-    function openFullscreenGallery() {
-      syncLightboxIfOpen();
-      document.getElementById('galleryLightbox').classList.add('active');
-    }
-
-    function closeFullscreenGallery() {
-      document.getElementById('galleryLightbox').classList.remove('active');
-    }
-
-    function closeLightboxOnOutside(event) {
-      if (event.target.id === 'galleryLightbox') {
-        closeFullscreenGallery();
-      }
-    }
-
-    function syncLightboxIfOpen() {
-      const t = translations[currentLang];
-      const idx = galleryAngleKeys.indexOf(activeGalleryAngle);
-      const safeIdx = idx === -1 ? 0 : idx;
-      const angleKey = galleryAngleKeys[safeIdx];
-      const meta = t.angles[angleKey];
-      const photoUrl = selectedCar.gallery[angleKey] || selectedCar.cardPhoto;
-      const caption = `${selectedCar.name[currentLang]} — ${meta.label}`;
-
-      const lbImg = document.getElementById('lightboxImg');
-      lbImg.src = photoUrl;
-      lbImg.alt = caption;
-      applyImageFallback(lbImg, caption);
-      document.getElementById('lightboxCaption').textContent = caption;
-      document.getElementById('lightboxCounter').textContent = `${safeIdx + 1} / ${galleryAngleKeys.length}`;
-    }
-
-    function syncBookingInfo() {
-      const t = translations[currentLang];
-      const name = document.getElementById('custName').value.trim() || '—';
-      const phone = document.getElementById('custPhone').value.trim() || '—';
-      const tripTypeVal = document.getElementById('tripType').value;
-      const tripTypeMap = {
-        'One-Way Drop': t.optOneWay,
-        'Round Trip': t.optRoundTrip,
-        'Local': t.optLocal,
-        'Outstation Tourist Package': t.optTour
-      };
-      const tripTypeLabel = tripTypeMap[tripTypeVal] || tripTypeVal;
-
-      const pickup = (document.getElementById('pickupLocation').value || '').trim();
-      const drop = (document.getElementById('dropLocation').value || '').trim();
-      const stops = intermediateStops.filter(s => s.name && s.name.trim()).map(s => s.name.trim());
-      const routeParts = [pickup, ...stops, drop].filter(Boolean);
-      const routeText = routeParts.length >= 2 ? routeParts.join(' → ') : t.defaultRoute;
-
-      const dateVal = document.getElementById('pickupDate').value || '—';
-      const timeVal = document.getElementById('pickupTime').value || '—';
-      const scheduleText = `${dateVal} • ${timeVal}`;
-      const passengers = document.getElementById('passengerCount').value || '4';
-
-      document.getElementById('p3SidebarCarName').textContent = selectedCar.name[currentLang];
-      document.getElementById('p3SidebarCarSub').textContent = `${selectedCar.seats[currentLang]} • ${selectedCar.ac[currentLang]} • ${selectedCar.luggage[currentLang]}`;
-      document.getElementById('p3SidebarCarRate').textContent = selectedCar.rate[currentLang];
-      document.getElementById('p3SidebarPassenger').textContent = name;
-      document.getElementById('p3SidebarRoute').textContent = routeText;
-      document.getElementById('p3SidebarDistance').textContent = computedDistanceLabel;
-      document.getElementById('p3SidebarDuration').textContent = computedDurationLabel;
-      document.getElementById('p3SidebarSchedule').textContent = scheduleText;
-      document.getElementById('p3SidebarSelectedVehicle').textContent = selectedCar.name[currentLang];
-
-      document.getElementById('p4SideCarName').textContent = selectedCar.name[currentLang];
-      document.getElementById('p4SideCarSub').textContent = `${selectedCar.seats[currentLang]} • ${selectedCar.ac[currentLang]} • ${selectedCar.luggage[currentLang]}`;
-      document.getElementById('p4SideCarRate').textContent = selectedCar.rate[currentLang];
-      document.getElementById('p4SidePassenger').textContent = name;
-      document.getElementById('p4SidePhone').textContent = phone;
-      document.getElementById('p4SideTripType').textContent = tripTypeLabel;
-      document.getElementById('p4SideRoute').textContent = routeText;
-      document.getElementById('p4SideDistance').textContent = computedDistanceLabel;
-      document.getElementById('p4SideDuration').textContent = computedDurationLabel;
-      document.getElementById('p4SideDateTime').textContent = scheduleText;
-      document.getElementById('p4SidePassengers').textContent = passengers;
+      const navBtn = document.getElementById('navSwitchBtn');
+      const drawerBtn = document.getElementById('drawerBookCta');
+      const label = currentPage === 'page1' ? t.bookRide : t.backHome;
+      navBtn.textContent = label;
+      drawerBtn.textContent = label;
     }
 
     function handleMiddleLogin(event) {
@@ -6448,9 +6126,7 @@
       const name = document.getElementById('midUserName').value.trim();
       const phone = document.getElementById('midUserPhone').value.trim();
       if (!name || !phone) return;
-      localStorage.setItem('travelUser', JSON.stringify({ name, phone }));
-      syncUIWithUser();
-      showToast(translations[currentLang].welcomeToast(name.split(' ')[0]));
+      saveUserAndSync(name, phone, true);
     }
 
     function openProfileModal() {
@@ -6466,44 +6142,429 @@
       const name = document.getElementById('profUserName').value.trim();
       const phone = document.getElementById('profUserPhone').value.trim();
       if (!name || !phone) return;
-      localStorage.setItem('travelUser', JSON.stringify({ name, phone }));
-      syncUIWithUser();
+      saveUserAndSync(name, phone, false);
       closeModal('profileModal');
       showToast(translations[currentLang].profUpdatedToast);
     }
 
     function logoutUser() {
-      localStorage.removeItem('travelUser');
-      syncUIWithUser();
+      safeStorageRemove('travelUser');
+      document.getElementById('midUserName').value = '';
+      document.getElementById('midUserPhone').value = '';
+      document.getElementById('custName').value = '';
+      document.getElementById('custPhone').value = '';
       closeModal('profileModal');
+      syncUIWithUser();
+      syncBookingInfo();
+    }
+
+    function saveUserAndSync(name, phone, showWelcome) {
+      safeStorageSet('travelUser', JSON.stringify({ name, phone }));
+      syncUIWithUser();
+      syncBookingInfo();
+      if (showWelcome) {
+        const firstName = name.split(' ')[0];
+        showToast(translations[currentLang].welcomeToast(firstName));
+      }
     }
 
     function syncUIWithUser() {
-      const user = getSavedUser();
       const t = translations[currentLang];
-      const headerProfileText = document.getElementById('headerProfileText');
+      const user = getSavedUser();
+      const profileTextEl = document.getElementById('headerProfileText');
+      const midCard = document.getElementById('middleLoginCard');
+      const custNameInput = document.getElementById('custName');
+      const custPhoneInput = document.getElementById('custPhone');
+
       if (user && user.name) {
-        headerProfileText.textContent = user.name.split(' ')[0];
-        document.getElementById('drawerProfileBtn').textContent = `👤 ${user.name.split(' ')[0]}`;
-        if (!document.getElementById('custName').value) document.getElementById('custName').value = user.name;
-        if (!document.getElementById('custPhone').value) document.getElementById('custPhone').value = user.phone;
+        const firstName = user.name.split(' ')[0];
+        profileTextEl.textContent = firstName;
+        if (midCard) midCard.style.display = 'none';
+        if (custNameInput && !custNameInput.value) custNameInput.value = user.name;
+        if (custPhoneInput && !custPhoneInput.value) custPhoneInput.value = user.phone;
       } else {
-        headerProfileText.textContent = t.profileDefault;
-        document.getElementById('drawerProfileBtn').textContent = `👤 ${t.profileDefault}`;
+        profileTextEl.textContent = t.profileDefault;
+        if (midCard) midCard.style.display = 'block';
       }
     }
 
     function openPolicyModal(type) {
       const policy = translations[currentLang].policies[type] || translations[currentLang].policies.booking;
       document.getElementById('policyModalTitle').textContent = policy.title;
-      const list = document.getElementById('policyModalList');
-      list.innerHTML = '';
-      policy.items.forEach(item => {
-        const li = document.createElement('li');
-        li.textContent = item;
-        list.appendChild(li);
-      });
+      const listEl = document.getElementById('policyModalList');
+      listEl.innerHTML = policy.items.map(item => `<li>${escapeHtml(item)}</li>`).join('');
       document.getElementById('policyModal').classList.add('active');
+    }
+
+    function renderHomePopularVehicles() {
+      const t = translations[currentLang];
+      const grid = document.getElementById('homeFleetGrid');
+      const popularIds = ['punch', 'ertiga', 'hexa', 'traveller13'];
+      const popularCars = popularIds
+        .map(id => fleetData.find(c => c.id === id))
+        .filter(Boolean);
+
+      grid.innerHTML = '';
+      popularCars.forEach(car => {
+        const card = document.createElement('div');
+        card.className = 'home-car-card';
+        card.onclick = () => openVehicleDetailsPage(car.id);
+
+        const imgWrap = document.createElement('div');
+        imgWrap.className = 'home-car-img';
+        const img = document.createElement('img');
+        img.src = car.cardPhoto;
+        img.alt = car.name[currentLang];
+        img.loading = 'lazy';
+        applyImageFallback(img, car.name[currentLang]);
+        imgWrap.appendChild(img);
+
+        const body = document.createElement('div');
+        body.innerHTML = `
+          <div class="home-car-top">
+            <span class="home-car-tag">${car.category[currentLang]}</span>
+            <span class="home-car-seats">${car.seats[currentLang]}</span>
+          </div>
+          <div class="home-car-title">${car.name[currentLang]}</div>
+          <div class="home-car-sub">${car.ac[currentLang]} • ${car.luggage[currentLang]}</div>
+        `;
+
+        const footer = document.createElement('div');
+        footer.className = 'home-car-footer';
+        footer.innerHTML = `
+          <span class="home-car-price">${car.rate[currentLang]}</span>
+          <span class="home-car-link">${t.homeCardInspect}</span>
+        `;
+
+        card.appendChild(imgWrap);
+        card.appendChild(body);
+        card.appendChild(footer);
+        grid.appendChild(card);
+      });
+    }
+
+    function renderCarCards() {
+      const t = translations[currentLang];
+      const grid = document.getElementById('carGrid');
+      const filteredCars = getFilteredVehicles();
+
+      document.getElementById('fleetCountBadge').textContent = t.fleetCountLabel(filteredCars.length);
+      grid.innerHTML = '';
+
+      filteredCars.forEach(car => {
+        const isSelected = selectedCar && selectedCar.id === car.id;
+        const card = document.createElement('div');
+        card.className = 'car-card' + (isSelected ? ' selected' : '');
+
+        const frame = document.createElement('div');
+        frame.className = 'car-photo-frame';
+        const img = document.createElement('img');
+        img.src = car.cardPhoto;
+        img.alt = car.name[currentLang];
+        img.loading = 'lazy';
+        applyImageFallback(img, car.name[currentLang]);
+        frame.appendChild(img);
+
+        if (isSelected) {
+          const ribbon = document.createElement('span');
+          ribbon.className = 'car-selected-ribbon';
+          ribbon.textContent = t.selectedRibbon;
+          frame.appendChild(ribbon);
+        }
+
+        const content = document.createElement('div');
+        content.innerHTML = `
+          <div class="car-card-top">
+            <span class="car-tag">${car.category[currentLang]}</span>
+            <span class="car-rate-pill">${car.rate[currentLang]}</span>
+          </div>
+          <h3>${car.name[currentLang]}</h3>
+          <div class="car-specs-list">
+            <div class="car-spec-item">🪑 <span>${t.cardSeatsLabel}: <strong>${car.seats[currentLang]}</strong></span></div>
+            <div class="car-spec-item">❄️ <span>${t.cardAcLabel}: <strong>${car.ac[currentLang]}</strong></span></div>
+            <div class="car-spec-item">🧳 <span>${t.cardLuggageLabel}: <strong>${car.luggage[currentLang]}</strong></span></div>
+            <div class="car-spec-item">🛣️ <span>${t.cardAvailLabel}: <strong>${car.availability[currentLang]}</strong></span></div>
+          </div>
+        `;
+
+        const actions = document.createElement('div');
+        actions.className = 'car-card-actions';
+
+        const viewBtn = document.createElement('button');
+        viewBtn.type = 'button';
+        viewBtn.className = 'btn-view-details';
+        viewBtn.textContent = t.viewDetailsBtn;
+        viewBtn.onclick = (e) => {
+          e.stopPropagation();
+          openVehicleDetailsPage(car.id);
+        };
+
+        const selectBtn = document.createElement('button');
+        selectBtn.type = 'button';
+        selectBtn.className = 'btn-select-car' + (isSelected ? ' is-selected' : '');
+        selectBtn.textContent = isSelected ? t.selectedVehicleBtn : t.selectVehicleBtn;
+        selectBtn.onclick = (e) => selectVehicleForTrip(car.id, e);
+
+        actions.appendChild(viewBtn);
+        actions.appendChild(selectBtn);
+
+        card.appendChild(frame);
+        card.appendChild(content);
+        card.appendChild(actions);
+        grid.appendChild(card);
+      });
+    }
+
+    function openVehicleDetailsPage(carId) {
+      const found = fleetData.find(item => item.id === carId) || fleetData[0];
+      selectedCar = found;
+      activeGalleryAngle = 'front';
+      renderVehicleDetailsPage(selectedCar);
+      renderCarCards();
+      renderHomePopularVehicles();
+      syncBookingInfo();
+      showPage('page4');
+    }
+
+    function renderVehicleDetailsPage(car) {
+      if (!car) return;
+      const t = translations[currentLang];
+      const carName = car.name[currentLang];
+
+      document.getElementById('p4BannerTitle').textContent = carName;
+      document.getElementById('p4InfoCarName').textContent = carName;
+      document.getElementById('p4InfoBestFor').textContent = car.bestFor[currentLang];
+      document.getElementById('p4InfoRateBadge').textContent = car.rate[currentLang];
+
+      const infoGrid = document.getElementById('p4InfoGrid');
+      const infoRows = [
+        { label: t.infoCarName, value: carName },
+        { label: t.infoCategory, value: car.category[currentLang] },
+        { label: t.infoSeats, value: car.seats[currentLang] },
+        { label: t.infoAc, value: car.ac[currentLang] },
+        { label: t.infoLuggage, value: car.luggage[currentLang] },
+        { label: t.infoRate, value: car.rate[currentLang] },
+        { label: t.infoAvailability, value: car.availability[currentLang] }
+      ];
+      infoGrid.innerHTML = infoRows.map(item => `
+        <div class="spec-card">
+          <div class="spec-card-label">${item.label}</div>
+          <div class="spec-card-value">${item.value}</div>
+        </div>
+      `).join('');
+
+      const specsGrid = document.getElementById('p4SpecsGrid');
+      const specRows = [
+        { label: t.specFuel, value: car.fuel[currentLang] },
+        { label: t.specDrive, value: car.drive[currentLang] },
+        { label: t.specMaxPassengers, value: `${car.seatCount}` },
+        { label: t.specCabinComfort, value: car.cabinComfort[currentLang] }
+      ];
+      specsGrid.innerHTML = specRows.map(item => `
+        <div class="spec-card">
+          <div class="spec-card-label">${item.label}</div>
+          <div class="spec-card-value">${item.value}</div>
+        </div>
+      `).join('');
+
+      const facWrap = document.getElementById('p4FacilitiesWrap');
+      facWrap.innerHTML = car.facilities[currentLang]
+        .map(f => `<span class="facility-chip">${f}</span>`)
+        .join('');
+
+      renderGalleryThumbnails(car);
+      setGalleryAngle(activeGalleryAngle, false);
+    }
+
+    function renderGalleryThumbnails(car) {
+      const t = translations[currentLang];
+      const thumbsGrid = document.getElementById('galleryThumbsGrid');
+      thumbsGrid.innerHTML = '';
+
+      galleryAngleKeys.forEach(angleKey => {
+        const angleMeta = t.angles[angleKey];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'gallery-thumb-btn' + (activeGalleryAngle === angleKey ? ' active' : '');
+        btn.dataset.angle = angleKey;
+
+        const imgWrap = document.createElement('div');
+        imgWrap.className = 'gallery-thumb-img';
+        const img = document.createElement('img');
+        img.src = car.gallery[angleKey];
+        img.alt = `${car.name[currentLang]} — ${angleMeta.label}`;
+        img.loading = 'lazy';
+        applyImageFallback(img, `${car.name[currentLang]} ${angleMeta.label}`);
+        imgWrap.appendChild(img);
+
+        const label = document.createElement('span');
+        label.className = 'gallery-thumb-label';
+        label.textContent = angleMeta.label;
+
+        btn.appendChild(imgWrap);
+        btn.appendChild(label);
+        btn.onclick = () => setGalleryAngle(angleKey, true);
+        thumbsGrid.appendChild(btn);
+      });
+    }
+
+    function setGalleryAngle(angleKey, animate = true) {
+      if (!selectedCar || !galleryAngleKeys.includes(angleKey)) return;
+      activeGalleryAngle = angleKey;
+      const t = translations[currentLang];
+      const angleMeta = t.angles[angleKey];
+      const carName = selectedCar.name[currentLang];
+      const photoUrl = selectedCar.gallery[angleKey];
+      const caption = `${carName} — ${angleMeta.label}`;
+      const idx = galleryAngleKeys.indexOf(angleKey);
+
+      const mainImg = document.getElementById('galleryActiveImg');
+      applyImageFallback(mainImg, caption);
+
+      const applyImageSwap = () => {
+        mainImg.src = photoUrl;
+        mainImg.alt = caption;
+        mainImg.classList.remove('is-fading');
+      };
+
+      if (animate) {
+        mainImg.classList.add('is-fading');
+        setTimeout(applyImageSwap, 110);
+      } else {
+        applyImageSwap();
+      }
+
+      document.getElementById('galleryActiveAngle').textContent = angleMeta.label;
+      document.getElementById('galleryActiveTitle').textContent = caption;
+      document.getElementById('galleryActiveDesc').textContent = angleMeta.desc;
+
+      document.querySelectorAll('.gallery-thumb-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.angle === angleKey);
+      });
+
+      const lightboxImg = document.getElementById('lightboxImg');
+      applyImageFallback(lightboxImg, caption);
+      lightboxImg.src = photoUrl;
+      lightboxImg.alt = caption;
+      document.getElementById('lightboxCaption').textContent = caption;
+      document.getElementById('lightboxCounter').textContent = `${idx + 1} / ${galleryAngleKeys.length}`;
+    }
+
+    function stepGalleryAngle(delta) {
+      const currentIndex = galleryAngleKeys.indexOf(activeGalleryAngle);
+      const nextIndex = (currentIndex + delta + galleryAngleKeys.length) % galleryAngleKeys.length;
+      setGalleryAngle(galleryAngleKeys[nextIndex], true);
+    }
+
+    function openFullscreenGallery() {
+      setGalleryAngle(activeGalleryAngle, false);
+      document.getElementById('galleryLightbox').classList.add('active');
+    }
+
+    function closeFullscreenGallery() {
+      document.getElementById('galleryLightbox').classList.remove('active');
+    }
+
+    function closeLightboxOnOutside(event) {
+      if (event.target.id === 'galleryLightbox') {
+        closeFullscreenGallery();
+      }
+    }
+
+    function syncBookingInfo() {
+      const t = translations[currentLang];
+      const user = getSavedUser();
+      const name = document.getElementById('custName').value.trim() || (user ? user.name : '—');
+      const phone = document.getElementById('custPhone').value.trim() || (user ? user.phone : '—');
+      const tripType = document.getElementById('tripType').value || 'One-Way Drop';
+      const pickup = (document.getElementById('pickupLocation').value || pickupLocationData.name || '').trim();
+      const drop = (document.getElementById('dropLocation').value || dropLocationData.name || '').trim();
+      const date = document.getElementById('pickupDate').value || '—';
+      const time = document.getElementById('pickupTime').value || '—';
+      const passengers = document.getElementById('passengerCount').value || '4';
+      const routeSummary = (pickup && drop) ? `${pickup} → ${drop}` : t.defaultRoute;
+      const scheduleSummary = `${date} • ${time}`;
+
+      const carName = selectedCar.name[currentLang];
+      const carSub = `${selectedCar.category[currentLang]} • ${selectedCar.seats[currentLang]} • ${selectedCar.ac[currentLang]}`;
+      const carRate = selectedCar.rate[currentLang];
+
+      document.getElementById('p3SidebarCarName').textContent = carName;
+      document.getElementById('p3SidebarCarSub').textContent = carSub;
+      document.getElementById('p3SidebarCarRate').textContent = carRate;
+      document.getElementById('p3SidebarPassenger').textContent = name;
+      document.getElementById('p3SidebarRoute').textContent = routeSummary;
+      document.getElementById('p3SidebarDistance').textContent = computedDistanceLabel;
+      document.getElementById('p3SidebarDuration').textContent = computedDurationLabel;
+      document.getElementById('p3SidebarSchedule').textContent = scheduleSummary;
+      document.getElementById('p3SidebarSelectedVehicle').textContent = carName;
+
+      document.getElementById('p4SideCarName').textContent = carName;
+      document.getElementById('p4SideCarSub').textContent = carSub;
+      document.getElementById('p4SideCarRate').textContent = carRate;
+      document.getElementById('p4SidePassenger').textContent = name;
+      document.getElementById('p4SidePhone').textContent = phone;
+      document.getElementById('p4SideTripType').textContent = tripType;
+      document.getElementById('p4SideRoute').textContent = routeSummary;
+      document.getElementById('p4SideDistance').textContent = computedDistanceLabel;
+      document.getElementById('p4SideDuration').textContent = computedDurationLabel;
+      document.getElementById('p4SideDateTime').textContent = scheduleSummary;
+      document.getElementById('p4SidePassengers').textContent = passengers;
+    }
+
+    function confirmBooking() {
+      const t = translations[currentLang];
+      const user = getSavedUser();
+      const name = document.getElementById('custName').value.trim() || (user ? user.name : 'Guest');
+      const phone = document.getElementById('custPhone').value.trim() || (user ? user.phone : 'Not provided');
+      const tripType = document.getElementById('tripType').value;
+      const pickup = (document.getElementById('pickupLocation').value || pickupLocationData.name || '').trim();
+      const drop = (document.getElementById('dropLocation').value || dropLocationData.name || '').trim();
+      const validStops = intermediateStops.filter(s => s.name && s.name.trim()).map(s => s.name.trim());
+      const stopsText = validStops.length ? validStops.join(' -> ') : t.noneText;
+      const date = document.getElementById('pickupDate').value;
+      const time = document.getElementById('pickupTime').value;
+      const passengers = document.getElementById('passengerCount').value;
+      const landmark = document.getElementById('pickupLandmark').value.trim() || t.noneText;
+      const notes = document.getElementById('tripNotes').value.trim() || t.noneText;
+      const carName = selectedCar.name[currentLang];
+      const carRate = selectedCar.rate[currentLang];
+      const routeLink = document.getElementById('openFullRouteMapsLink').href;
+
+      document.getElementById('summaryContent').innerHTML = `
+        <strong>${t.rowPassenger}:</strong> ${escapeHtml(name)} (${escapeHtml(phone)})<br>
+        <strong>${t.rowVehicle}:</strong> ${escapeHtml(carName)} (${escapeHtml(carRate)})<br>
+        <strong>${t.rowTripType}:</strong> ${escapeHtml(tripType)}<br>
+        <strong>${t.rowRoute}:</strong> ${escapeHtml(pickup)} → ${escapeHtml(drop)}<br>
+        <strong>${t.rowStops}:</strong> ${escapeHtml(stopsText)}<br>
+        <strong>${t.rowDistance}:</strong> ${escapeHtml(computedDistanceLabel)}<br>
+        <strong>${t.rowDuration}:</strong> ${escapeHtml(computedDurationLabel)}<br>
+        <strong>${t.rowDateTime}:</strong> ${escapeHtml(date)} • ${escapeHtml(time)}<br>
+        <strong>${t.rowPassengers}:</strong> ${escapeHtml(passengers)}<br>
+        <strong>${t.rowLandmark}:</strong> ${escapeHtml(landmark)}<br>
+        <strong>${t.rowNotes}:</strong> ${escapeHtml(notes)}
+      `;
+
+      const message =
+        `Hello Sateri Travels, I would like to book a trip:\n` +
+        `• Passenger: ${name} (${phone})\n` +
+        `• Vehicle: ${selectedCar.name.en} (${selectedCar.rate.en})\n` +
+        `• Trip Type: ${tripType}\n` +
+        `• Pickup: ${pickup}\n` +
+        `• Stops: ${stopsText}\n` +
+        `• Drop: ${drop}\n` +
+        `• Distance: ${computedDistanceLabel}\n` +
+        `• Est. Time: ${computedDurationLabel}\n` +
+        `• Date & Time: ${date} at ${time}\n` +
+        `• Passengers: ${passengers}\n` +
+        `• Landmark: ${landmark}\n` +
+        `• Notes: ${notes}\n` +
+        `• Route Map: ${routeLink}`;
+
+      document.getElementById('whatsappLink').href =
+        `https://wa.me/919876543210?text=${encodeURIComponent(message)}`;
+
+      document.getElementById('summaryOverlay').classList.add('active');
     }
 
     function closeModal(id) {
@@ -6511,79 +6572,19 @@
     }
 
     function closeModalOnOutside(event, id) {
-      if (event.target.id === id) closeModal(id);
-    }
-
-    function confirmBooking() {
-      if (!validatePage2Form()) {
-        showToast(translations[currentLang].fillPage2Toast);
-        showPage('page2');
-        return;
+      if (event.target.id === id) {
+        closeModal(id);
       }
-
-      const t = translations[currentLang];
-      const name = document.getElementById('custName').value.trim();
-      const phone = document.getElementById('custPhone').value.trim();
-      const tripTypeVal = document.getElementById('tripType').value;
-      const tripTypeMap = {
-        'One-Way Drop': t.optOneWay,
-        'Round Trip': t.optRoundTrip,
-        'Local': t.optLocal,
-        'Outstation Tourist Package': t.optTour
-      };
-      const tripTypeLabel = tripTypeMap[tripTypeVal] || tripTypeVal;
-
-      const pickup = document.getElementById('pickupLocation').value.trim();
-      const drop = document.getElementById('dropLocation').value.trim();
-      const stops = intermediateStops.filter(s => s.name && s.name.trim()).map(s => s.name.trim());
-      const date = document.getElementById('pickupDate').value;
-      const time = document.getElementById('pickupTime').value;
-      const passengers = document.getElementById('passengerCount').value;
-      const landmark = document.getElementById('pickupLandmark').value.trim() || t.noneText;
-      const notes = document.getElementById('tripNotes').value.trim() || t.noneText;
-      const routeMapsUrl = document.getElementById('openFullRouteMapsLink').href;
-
-      document.getElementById('summaryContent').innerHTML = `
-        <strong>${t.rowPassenger}:</strong> ${escapeHtml(name)} (${escapeHtml(phone)})<br/>
-        <strong>${t.rowVehicle}:</strong> ${escapeHtml(selectedCar.name[currentLang])} (${escapeHtml(selectedCar.seats[currentLang])}, ${escapeHtml(selectedCar.ac[currentLang])}, ${escapeHtml(selectedCar.rate[currentLang])})<br/>
-        <strong>${t.rowTripType}:</strong> ${escapeHtml(tripTypeLabel)}<br/>
-        <strong>${t.rowRoute}:</strong> ${escapeHtml(pickup)} → ${escapeHtml(drop)}<br/>
-        <strong>${t.rowStops}:</strong> ${stops.length ? escapeHtml(stops.join(' → ')) : t.noneText}<br/>
-        <strong>${t.rowDistance}:</strong> ${escapeHtml(computedDistanceLabel)}<br/>
-        <strong>${t.rowDuration}:</strong> ${escapeHtml(computedDurationLabel)}<br/>
-        <strong>${t.rowDateTime}:</strong> ${escapeHtml(date)} • ${escapeHtml(time)}<br/>
-        <strong>${t.rowPassengers}:</strong> ${escapeHtml(passengers)}<br/>
-        <strong>${t.rowLandmark}:</strong> ${escapeHtml(landmark)}<br/>
-        <strong>${t.rowNotes}:</strong> ${escapeHtml(notes)}
-      `;
-
-      const waMessage =
-        `Hello Sateri Travels, I would like to book a trip:%0A` +
-        `• Passenger: ${encodeURIComponent(name)} (${encodeURIComponent(phone)})%0A` +
-        `• Vehicle: ${encodeURIComponent(selectedCar.name[currentLang])} (${encodeURIComponent(selectedCar.seats[currentLang])}, ${encodeURIComponent(selectedCar.rate[currentLang])})%0A` +
-        `• Trip Type: ${encodeURIComponent(tripTypeLabel)}%0A` +
-        `• Pickup: ${encodeURIComponent(pickup)}%0A` +
-        (stops.length ? `• Stops: ${encodeURIComponent(stops.join(' -> '))}%0A` : '') +
-        `• Destination: ${encodeURIComponent(drop)}%0A` +
-        `• Distance: ${encodeURIComponent(computedDistanceLabel)} (Est. ${encodeURIComponent(computedDurationLabel)})%0A` +
-        `• Date & Time: ${encodeURIComponent(date)} ${encodeURIComponent(time)}%0A` +
-        `• Passengers: ${encodeURIComponent(passengers)}%0A` +
-        `• Landmark: ${encodeURIComponent(landmark)}%0A` +
-        `• Notes: ${encodeURIComponent(notes)}%0A` +
-        `• Route Map: ${encodeURIComponent(routeMapsUrl)}`;
-
-      document.getElementById('whatsappLink').href = `https://wa.me/919876543210?text=${waMessage}`;
-      document.getElementById('summaryOverlay').classList.add('active');
     }
 
     function showToast(message) {
       const toast = document.getElementById('welcomeToast');
       toast.textContent = message;
       toast.style.display = 'block';
-      clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => {
+      clearTimeout(window.toastTimer);
+      window.toastTimer = setTimeout(() => {
         toast.style.display = 'none';
-      }, 3000);
+      }, 3200);
     }
   </script>
 </body>

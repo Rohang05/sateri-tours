@@ -21,8 +21,8 @@
       --color-accent-soft: #E8F5EE;
       --color-accent-border: #C4E5D3;
       --color-text: #202B32;
-      --color-text-muted: #556570;
-      --color-border: #E3EAE5;
+      --color-text-muted: #718096;
+      --color-border: #E5EAE6;
       --color-border-strong: #CDD8D0;
       --color-error: #C62828;
       --color-error-bg: #FEF2F2;
@@ -50,18 +50,28 @@
 
     html {
       scroll-behavior: smooth;
+      overflow-x: clip;
     }
 
     body {
       background-color: var(--color-bg);
       color: var(--color-text);
-      overflow-x: hidden;
+      overflow-x: clip;
       line-height: 1.6;
       -webkit-font-smoothing: antialiased;
     }
 
     h1, h2, h3, .brand-name {
       font-family: 'Poppins', 'Inter', 'Noto Sans Devanagari', sans-serif;
+    }
+
+    button:focus-visible,
+    a:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible {
+      outline: 2.5px solid var(--color-primary);
+      outline-offset: 2px;
     }
 
     @keyframes pageReveal {
@@ -86,24 +96,24 @@
 
     /* ================= REUSABLE TOP NAVIGATION BAR ================= */
     header {
-      display: flex;
-      justify-content: space-between;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
       align-items: center;
-      padding: 14px 6%;
-      background-color: rgba(255, 255, 255, 0.95);
+      padding: 13px 5%;
+      background-color: rgba(255, 255, 255, 0.96);
       backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--color-border);
       position: sticky;
       top: 0;
-      z-index: 100;
-      gap: 14px;
+      z-index: 200;
+      gap: 18px;
     }
 
     .brand-name {
       display: inline-flex;
       align-items: center;
       gap: 9px;
-      font-size: 1.32rem;
+      font-size: 1.26rem;
       font-weight: 700;
       color: var(--color-secondary);
       letter-spacing: -0.02em;
@@ -118,7 +128,7 @@
     }
 
     .brand-name:hover {
-      opacity: 0.9;
+      opacity: 0.92;
       transform: translateY(-1px);
     }
 
@@ -139,10 +149,37 @@
       color: var(--color-primary);
     }
 
+    .nav-center-links {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .nav-link-item {
+      background: transparent;
+      border: none;
+      color: var(--color-text-muted);
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color var(--transition-base), background-color var(--transition-base);
+    }
+
+    .nav-link-item:hover {
+      color: var(--color-secondary);
+      background-color: var(--color-surface-alt);
+    }
+
     .nav-actions {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       flex-shrink: 0;
     }
 
@@ -150,8 +187,9 @@
       display: inline-flex;
       align-items: center;
       background-color: var(--color-surface-alt);
+      border: 1px solid var(--color-border);
       border-radius: var(--radius-pill);
-      padding: 3px;
+      padding: 2px;
       gap: 2px;
     }
 
@@ -159,9 +197,9 @@
       border: none;
       background: transparent;
       color: var(--color-text-muted);
-      font-size: 0.78rem;
+      font-size: 0.77rem;
       font-weight: 600;
-      padding: 5px 11px;
+      padding: 5px 10px;
       border-radius: var(--radius-pill);
       cursor: pointer;
       line-height: 1.2;
@@ -183,8 +221,8 @@
       color: var(--color-surface);
       border: none;
       font-weight: 600;
-      font-size: 0.85rem;
-      padding: 8px 16px;
+      font-size: 0.84rem;
+      padding: 8px 15px;
       border-radius: var(--radius-pill);
       cursor: pointer;
       white-space: nowrap;
@@ -203,10 +241,10 @@
       gap: 7px;
       background-color: var(--color-accent-soft);
       border: 1px solid var(--color-accent-border);
-      padding: 5px 12px 5px 6px;
+      padding: 4px 12px 4px 5px;
       border-radius: var(--radius-pill);
       cursor: pointer;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       font-weight: 600;
       color: var(--color-secondary);
       white-space: nowrap;
@@ -230,6 +268,120 @@
       font-size: 0.75rem;
       font-weight: 700;
       flex-shrink: 0;
+    }
+
+    .hamburger-btn {
+      display: none;
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--color-border-strong);
+      background-color: var(--color-surface);
+      color: var(--color-secondary);
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all var(--transition-base);
+    }
+
+    .hamburger-btn:hover {
+      background-color: var(--color-accent-soft);
+      border-color: var(--color-primary);
+    }
+
+    /* Mobile Navigation Drawer */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(16, 43, 58, 0.52);
+      backdrop-filter: blur(3px);
+      z-index: 490;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--transition-base);
+    }
+
+    .drawer-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .mobile-nav-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: min(320px, 88vw);
+      height: 100dvh;
+      background-color: var(--color-surface);
+      border-left: 1px solid var(--color-border);
+      box-shadow: var(--shadow-modal);
+      z-index: 500;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      transform: translateX(100%);
+      transition: transform 0.28s var(--transition-base);
+      overflow-y: auto;
+    }
+
+    .mobile-nav-drawer.open {
+      transform: translateX(0);
+    }
+
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--color-border);
+    }
+
+    .drawer-close-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--color-border);
+      background-color: var(--color-surface-alt);
+      color: var(--color-secondary);
+      font-size: 1.1rem;
+      cursor: pointer;
+    }
+
+    .drawer-links {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .drawer-link-btn {
+      width: 100%;
+      text-align: left;
+      text-decoration: none;
+      background: transparent;
+      border: none;
+      color: var(--color-secondary);
+      font-size: 0.96rem;
+      font-weight: 600;
+      padding: 11px 12px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: background-color var(--transition-base);
+    }
+
+    .drawer-link-btn:hover {
+      background-color: var(--color-accent-soft);
+      color: var(--color-primary-hover);
+    }
+
+    .drawer-footer-actions {
+      margin-top: auto;
+      padding-top: 14px;
+      border-top: 1px solid var(--color-border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
     }
 
     /* ================= REUSABLE BUTTONS & FORM FIELDS ================= */
@@ -421,23 +573,23 @@
 
     /* ================= PAGE 1: HOME LANDING PAGE ================= */
     .hero {
-      min-height: calc(100vh - 64px);
+      min-height: min(760px, calc(100vh - 66px));
       display: flex;
       align-items: center;
-      padding: 64px 6%;
+      padding: 72px 5% 96px;
       background:
-        linear-gradient(135deg, rgba(16, 43, 58, 0.88) 0%, rgba(16, 43, 58, 0.72) 55%, rgba(21, 155, 101, 0.56) 100%),
-        url('https://imgd.aeplcdn.com/1920x1080/cw/ec/26351/Tata-Hexa-Right-Front-Three-Quarter-96011.jpg?v=201711021421&q=80&q=80') center/cover no-repeat;
+        linear-gradient(125deg, rgba(16, 43, 58, 0.9) 0%, rgba(16, 43, 58, 0.68) 54%, rgba(21, 155, 101, 0.45) 100%),
+        url('https://apigw.mychoize.com/uploads//car_drives_along_a_serpentine_highway_in_the_mount_2026_01_07_05_51_32_utc_1_fecc779a70.jpg') center/cover no-repeat;
       color: var(--color-surface);
     }
 
     .hero-inner {
-      max-width: 1160px;
+      max-width: 1240px;
       width: 100%;
       margin: 0 auto;
       display: grid;
-      grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr);
-      gap: 36px;
+      grid-template-columns: minmax(0, 1.32fr) minmax(0, 0.88fr);
+      gap: 40px;
       align-items: center;
     }
 
@@ -445,31 +597,32 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      background-color: rgba(232, 245, 238, 0.18);
-      backdrop-filter: blur(8px);
-      border: 1px solid rgba(255, 255, 255, 0.25);
+      background-color: rgba(232, 245, 238, 0.16);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.28);
       color: var(--color-surface);
       padding: 6px 16px;
       border-radius: var(--radius-pill);
       font-size: 0.82rem;
       font-weight: 600;
-      margin-bottom: 16px;
+      margin-bottom: 18px;
     }
 
     .hero h1 {
-      font-size: clamp(2.25rem, 4.8vw, 3.45rem);
+      font-size: clamp(2.35rem, 5vw, 3.65rem);
       font-weight: 700;
-      margin-bottom: 14px;
+      margin-bottom: 16px;
       letter-spacing: -0.025em;
-      line-height: 1.15;
+      line-height: 1.12;
+      text-shadow: 0 2px 16px rgba(16, 43, 58, 0.28);
     }
 
     .hero p.hero-desc {
       max-width: 600px;
-      font-size: 1.04rem;
-      color: #eef4f0;
-      line-height: 1.68;
-      margin-bottom: 26px;
+      font-size: 1.06rem;
+      color: #eef5f1;
+      line-height: 1.72;
+      margin-bottom: 28px;
     }
 
     .hero-cta-row {
@@ -477,6 +630,29 @@
       flex-wrap: wrap;
       gap: 12px;
       align-items: center;
+      margin-bottom: 26px;
+    }
+
+    .hero-trust-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 20px;
+      font-size: 0.84rem;
+      color: #dce9e2;
+      font-weight: 500;
+    }
+
+    .hero-trust-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hero-trust-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: var(--radius-pill);
+      background-color: #6ee7b7;
     }
 
     .middle-login-card {
@@ -485,14 +661,15 @@
       width: 100%;
       max-width: 400px;
       justify-self: end;
-      padding: 24px 22px;
+      padding: 26px 24px;
       border-radius: var(--radius-lg);
       box-shadow: var(--shadow-modal);
+      border: 1px solid rgba(255, 255, 255, 0.7);
       text-align: left;
     }
 
     .middle-login-card h3 {
-      font-size: 1.16rem;
+      font-size: 1.18rem;
       font-weight: 700;
       margin-bottom: 4px;
       text-align: center;
@@ -503,19 +680,19 @@
       font-size: 0.85rem;
       color: var(--color-text-muted);
       text-align: center;
-      margin-bottom: 16px;
+      margin-bottom: 18px;
     }
 
     .home-section {
-      padding: 64px 6%;
-      max-width: 1160px;
+      padding: 68px 5%;
+      max-width: 1240px;
       margin: 0 auto;
     }
 
     .section-heading-center {
       text-align: center;
-      max-width: 660px;
-      margin: 0 auto 36px;
+      max-width: 680px;
+      margin: 0 auto 38px;
     }
 
     .section-eyebrow {
@@ -532,7 +709,7 @@
     }
 
     .home-section h2 {
-      font-size: clamp(1.7rem, 3.2vw, 2.2rem);
+      font-size: clamp(1.75rem, 3.2vw, 2.28rem);
       font-weight: 700;
       color: var(--color-secondary);
       margin-bottom: 10px;
@@ -545,9 +722,10 @@
     }
 
     .quick-search-wrap {
-      margin-top: -54px;
+      margin-top: -58px;
       position: relative;
       z-index: 10;
+      padding-top: 0;
       padding-bottom: 24px;
     }
 
@@ -555,7 +733,7 @@
       background-color: var(--color-surface);
       border: 1px solid var(--color-border);
       border-radius: var(--radius-lg);
-      padding: 24px;
+      padding: 26px 28px;
       box-shadow: var(--shadow-card-hover);
     }
 
@@ -566,8 +744,13 @@
       gap: 12px;
       flex-wrap: wrap;
       margin-bottom: 18px;
-      padding-bottom: 12px;
+      padding-bottom: 14px;
       border-bottom: 1px solid var(--color-border);
+    }
+
+    .quick-search-header span {
+      font-size: 0.88rem;
+      color: var(--color-text-muted);
     }
 
     .quick-search-grid {
@@ -579,7 +762,7 @@
 
     .home-fleet-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 20px;
     }
 
@@ -605,7 +788,7 @@
 
     .home-car-img {
       width: 100%;
-      height: 162px;
+      height: 168px;
       border-radius: var(--radius-md);
       overflow: hidden;
       background-color: var(--color-surface-alt);
@@ -616,6 +799,11 @@
       height: 100%;
       object-fit: cover;
       display: block;
+      transition: transform 0.35s var(--transition-base);
+    }
+
+    .home-car-card:hover .home-car-img img {
+      transform: scale(1.04);
     }
 
     .home-car-top {
@@ -623,7 +811,7 @@
       justify-content: space-between;
       align-items: center;
       gap: 8px;
-      margin-top: 10px;
+      margin-top: 12px;
     }
 
     .home-car-tag {
@@ -636,13 +824,14 @@
     }
 
     .home-car-seats {
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       font-weight: 600;
       color: var(--color-text-muted);
+      white-space: nowrap;
     }
 
     .home-car-title {
-      font-size: 1.1rem;
+      font-size: 1.12rem;
       font-weight: 700;
       color: var(--color-secondary);
       margin-top: 6px;
@@ -658,7 +847,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding-top: 10px;
+      padding-top: 11px;
       border-top: 1px solid var(--color-border);
       gap: 8px;
     }
@@ -668,38 +857,44 @@
       color: var(--color-primary-hover);
       font-weight: 700;
       font-size: 0.9rem;
-      padding: 4px 10px;
+      padding: 4px 11px;
       border-radius: var(--radius-sm);
     }
 
     .home-car-link {
-      font-size: 0.82rem;
+      font-size: 0.84rem;
       font-weight: 700;
       color: var(--color-secondary);
     }
 
     .home-section-cta {
       text-align: center;
-      margin-top: 30px;
+      margin-top: 34px;
     }
 
     .why-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
       gap: 18px;
     }
 
     .feature-card {
       background-color: var(--color-surface);
-      padding: 24px 20px;
+      padding: 24px 22px;
       border-radius: var(--radius-lg);
       box-shadow: var(--shadow-card);
       border: 1px solid var(--color-border);
+      transition: transform var(--transition-base), border-color var(--transition-base);
+    }
+
+    .feature-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--color-accent-border);
     }
 
     .feature-icon-box {
-      width: 42px;
-      height: 42px;
+      width: 44px;
+      height: 44px;
       border-radius: var(--radius-sm);
       background-color: var(--color-accent-soft);
       color: var(--color-primary);
@@ -707,7 +902,7 @@
       align-items: center;
       justify-content: center;
       font-size: 1.2rem;
-      margin-bottom: 12px;
+      margin-bottom: 14px;
     }
 
     .feature-card h3 {
@@ -732,39 +927,40 @@
       background-color: var(--color-surface);
       border: 1px solid var(--color-border);
       border-radius: var(--radius-lg);
-      padding: 22px 18px;
+      padding: 24px 20px;
       box-shadow: var(--shadow-card);
     }
 
     .flow-step-num {
-      width: 34px;
-      height: 34px;
+      width: 36px;
+      height: 36px;
       border-radius: var(--radius-sm);
       background-color: var(--color-primary);
       color: var(--color-surface);
       font-weight: 700;
-      font-size: 0.92rem;
+      font-size: 0.94rem;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      margin-bottom: 12px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-primary);
     }
 
     .flow-step-card h3 {
-      font-size: 1.04rem;
+      font-size: 1.06rem;
       font-weight: 700;
       color: var(--color-secondary);
       margin-bottom: 6px;
     }
 
     .flow-step-card p {
-      font-size: 0.86rem;
+      font-size: 0.88rem;
       color: var(--color-text-muted);
     }
 
     .reviews-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 20px;
     }
 
@@ -772,21 +968,29 @@
       background-color: var(--color-surface);
       border: 1px solid var(--color-border);
       border-radius: var(--radius-lg);
-      padding: 22px;
+      padding: 24px;
       box-shadow: var(--shadow-card);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 14px;
+      gap: 16px;
+    }
+
+    .review-stars {
+      color: #f59e0b;
+      font-size: 0.88rem;
+      letter-spacing: 0.06em;
+      margin-bottom: 8px;
     }
 
     .review-quote {
-      font-size: 0.92rem;
+      font-size: 0.94rem;
       color: var(--color-text);
+      line-height: 1.65;
     }
 
     .review-author {
-      padding-top: 10px;
+      padding-top: 12px;
       border-top: 1px solid var(--color-border);
       display: flex;
       justify-content: space-between;
@@ -805,10 +1009,10 @@
     }
 
     .contact-support-card {
-      background: linear-gradient(135deg, var(--color-secondary) 0%, var(--color-secondary-soft) 72%, var(--color-primary-pressed) 140%);
+      background: linear-gradient(135deg, var(--color-secondary) 0%, var(--color-secondary-soft) 70%, var(--color-primary-pressed) 142%);
       color: var(--color-surface);
       border-radius: var(--radius-lg);
-      padding: 32px 28px;
+      padding: 36px 32px;
       box-shadow: var(--shadow-card-hover);
       display: flex;
       justify-content: space-between;
@@ -819,13 +1023,13 @@
 
     .contact-support-card h2 {
       color: var(--color-surface);
-      font-size: clamp(1.5rem, 2.8vw, 1.95rem);
+      font-size: clamp(1.5rem, 2.8vw, 2rem);
       margin-bottom: 6px;
     }
 
     .contact-support-card p {
       color: #dce7ec;
-      font-size: 0.95rem;
+      font-size: 0.96rem;
       max-width: 580px;
     }
 
@@ -844,9 +1048,15 @@
       text-decoration: none;
       font-weight: 700;
       font-size: 0.94rem;
-      padding: 12px 20px;
+      padding: 12px 22px;
       border-radius: var(--radius-sm);
       box-shadow: var(--shadow-primary);
+      transition: all var(--transition-base);
+    }
+
+    .whatsapp-support-btn:hover {
+      background-color: var(--color-primary-hover);
+      transform: translateY(-1px);
     }
 
     .call-support-btn {
@@ -858,30 +1068,36 @@
       text-decoration: none;
       font-weight: 700;
       font-size: 0.94rem;
-      padding: 12px 20px;
+      padding: 12px 22px;
       border-radius: var(--radius-sm);
+      transition: all var(--transition-base);
+    }
+
+    .call-support-btn:hover {
+      background-color: var(--color-accent-soft);
+      transform: translateY(-1px);
     }
 
     footer {
       background-color: var(--color-secondary);
       color: #dbe6eb;
-      padding: 44px 6% 24px;
-      margin-top: 32px;
+      padding: 48px 5% 26px;
+      margin-top: 24px;
     }
 
     .footer-grid {
-      max-width: 1160px;
+      max-width: 1240px;
       margin: 0 auto;
       display: grid;
       grid-template-columns: 1.4fr 1fr 1fr;
-      gap: 28px;
-      padding-bottom: 28px;
+      gap: 32px;
+      padding-bottom: 30px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.12);
     }
 
     .footer-col h3 {
       color: var(--color-surface);
-      font-size: 1.05rem;
+      font-size: 1.06rem;
       font-weight: 700;
       margin-bottom: 12px;
     }
@@ -917,7 +1133,7 @@
     }
 
     .footer-bottom {
-      max-width: 1160px;
+      max-width: 1240px;
       margin: 18px auto 0;
       display: flex;
       justify-content: space-between;
@@ -930,8 +1146,8 @@
 
     /* ================= SHARED INNER PAGE STYLES ================= */
     .inner-page {
-      min-height: calc(100vh - 64px);
-      padding: 28px 20px 72px;
+      min-height: calc(100vh - 66px);
+      padding: 32px 24px 80px;
     }
 
     .page-container {
@@ -940,7 +1156,7 @@
     }
 
     .page-container-narrow {
-      max-width: 960px;
+      max-width: 980px;
       margin: 0 auto;
     }
 
@@ -949,7 +1165,7 @@
       align-items: center;
       justify-content: center;
       gap: 10px;
-      margin-bottom: 22px;
+      margin-bottom: 24px;
       flex-wrap: wrap;
     }
 
@@ -987,7 +1203,7 @@
     }
 
     .tracker-divider {
-      width: 22px;
+      width: 24px;
       height: 2px;
       background-color: var(--color-border-strong);
       border-radius: 2px;
@@ -997,8 +1213,8 @@
       background: linear-gradient(135deg, var(--color-secondary) 0%, var(--color-secondary-soft) 68%, var(--color-primary-pressed) 135%);
       color: var(--color-surface);
       border-radius: var(--radius-lg);
-      padding: 24px 28px;
-      margin-bottom: 24px;
+      padding: 26px 30px;
+      margin-bottom: 26px;
       box-shadow: var(--shadow-card);
       display: flex;
       justify-content: space-between;
@@ -1055,13 +1271,13 @@
     .booking-steps {
       display: flex;
       flex-direction: column;
-      gap: 24px;
+      gap: 26px;
     }
 
     .section-card {
       background-color: var(--color-surface);
       border-radius: var(--radius-lg);
-      padding: 26px;
+      padding: 30px 32px;
       box-shadow: var(--shadow-card);
       border: 1px solid var(--color-border);
     }
@@ -1081,8 +1297,8 @@
       justify-content: space-between;
       gap: 14px;
       flex-wrap: wrap;
-      margin-bottom: 22px;
-      padding-bottom: 14px;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
       border-bottom: 1px solid var(--color-border);
     }
 
@@ -1123,13 +1339,61 @@
       margin-top: 2px;
     }
 
+    /* ================= TRIP TYPE SEGMENTED BAR & SCHEDULE GRID ================= */
+    .trip-type-bar {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      background-color: var(--color-surface-alt);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      padding: 6px;
+      margin-bottom: 20px;
+    }
+
+    .trip-type-chip {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--color-secondary);
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all var(--transition-base);
+      text-align: center;
+    }
+
+    .trip-type-chip:hover {
+      background-color: var(--color-surface);
+      border-color: var(--color-accent-border);
+    }
+
+    .trip-type-chip.active {
+      background-color: var(--color-primary);
+      color: var(--color-surface);
+      box-shadow: var(--shadow-primary);
+    }
+
+    .schedule-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .field-helper-text {
+      font-size: 0.77rem;
+      color: var(--color-text-muted);
+      margin-top: 5px;
+    }
+
     /* ================= ROUTE BUILDER, SWAP & STOPS ================= */
     .route-endpoints-wrapper {
       display: grid;
       grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-      gap: 12px;
+      gap: 14px;
       align-items: stretch;
-      margin-top: 18px;
+      margin-top: 20px;
     }
 
     .swap-route-btn-wrap {
@@ -1139,13 +1403,13 @@
     }
 
     .swap-route-btn {
-      width: 44px;
-      height: 44px;
+      width: 46px;
+      height: 46px;
       border-radius: var(--radius-pill);
       border: 1px solid var(--color-accent-border);
       background-color: var(--color-accent-soft);
       color: var(--color-secondary);
-      font-size: 1.1rem;
+      font-size: 1.15rem;
       font-weight: 700;
       cursor: pointer;
       display: inline-flex;
@@ -1165,11 +1429,11 @@
       background-color: var(--color-bg);
       border: 1px solid var(--color-border);
       border-radius: var(--radius-md);
-      padding: 16px;
+      padding: 18px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 10px;
+      gap: 12px;
       transition: border-color var(--transition-base);
     }
 
@@ -1186,7 +1450,7 @@
     }
 
     .location-picker-head label {
-      font-size: 0.86rem;
+      font-size: 0.88rem;
       font-weight: 700;
       color: var(--color-secondary);
     }
@@ -1221,11 +1485,12 @@
       justify-content: center;
       gap: 7px;
       width: 100%;
-      padding: 10px 13px;
+      min-height: 44px;
+      padding: 10px 14px;
       border-radius: var(--radius-sm);
       background-color: var(--color-secondary);
       color: var(--color-surface);
-      font-size: 0.84rem;
+      font-size: 0.86rem;
       font-weight: 600;
       text-decoration: none;
       border: none;
@@ -1242,7 +1507,8 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      padding: 10px 11px;
+      min-height: 44px;
+      padding: 10px 12px;
       border-radius: var(--radius-sm);
       border: 1px solid var(--color-border-strong);
       background-color: var(--color-surface);
@@ -1260,11 +1526,11 @@
     }
 
     .stops-panel {
-      margin-top: 16px;
+      margin-top: 18px;
       background-color: var(--color-bg);
       border: 1px solid var(--color-border);
       border-radius: var(--radius-md);
-      padding: 16px;
+      padding: 16px 18px;
     }
 
     .stops-panel-head {
@@ -1286,6 +1552,7 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
+      min-height: 40px;
       padding: 8px 14px;
       border-radius: var(--radius-sm);
       border: 1px solid var(--color-primary);
@@ -1355,6 +1622,7 @@
 
     .stop-pick-btn,
     .stop-remove-btn {
+      min-height: 40px;
       padding: 9px 12px;
       border-radius: var(--radius-sm);
       font-size: 0.82rem;
@@ -1383,11 +1651,11 @@
     }
 
     .active-route-summary-card {
-      margin-top: 18px;
+      margin-top: 20px;
       background-color: var(--color-bg);
       border: 1px solid var(--color-border);
       border-radius: var(--radius-md);
-      padding: 16px;
+      padding: 18px;
     }
 
     .route-endpoints-bar {
@@ -1461,7 +1729,7 @@
 
     .route-preview-box {
       width: 100%;
-      height: 250px;
+      height: 260px;
       border-radius: var(--radius-md);
       overflow: hidden;
       border: 1px solid var(--color-border-strong);
@@ -1481,6 +1749,34 @@
       gap: 14px;
       flex-wrap: wrap;
       margin-top: 8px;
+      background-color: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      padding: 18px 24px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .page2-compact-progress {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background-color: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--color-secondary);
+    }
+
+    .page2-compact-progress span.pill {
+      background-color: var(--color-accent-soft);
+      color: var(--color-primary-hover);
+      padding: 3px 10px;
+      border-radius: var(--radius-pill);
+      font-size: 0.78rem;
     }
 
     /* ================= GOOGLE MAPS PICKER MODAL ================= */
@@ -1777,7 +2073,7 @@
       border: 1px solid var(--color-border);
       box-shadow: var(--shadow-card);
       position: sticky;
-      top: 82px;
+      top: 84px;
     }
 
     .summary-sidebar h3 {
@@ -2335,10 +2631,48 @@
       display: none;
       z-index: 1000;
       white-space: nowrap;
+      max-width: calc(100vw - 24px);
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
-    /* ================= RESPONSIVENESS ================= */
-    @media (max-width: 1024px) {
+    /* ================= TIERED RESPONSIVE BREAKPOINTS ================= */
+    @media (max-width: 1439px) {
+      header {
+        padding: 13px 4%;
+        gap: 12px;
+      }
+
+      .nav-link-item {
+        font-size: 0.84rem;
+        padding: 6px 10px;
+      }
+    }
+
+    @media (max-width: 1120px) {
+      .home-fleet-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 1023px) {
+      header {
+        display: flex;
+        justify-content: space-between;
+        padding: 12px 20px;
+        gap: 12px;
+      }
+
+      .nav-center-links,
+      .nav-actions .profile-btn,
+      .nav-actions .nav-switch-btn {
+        display: none;
+      }
+
+      .hamburger-btn {
+        display: inline-flex;
+      }
+
       .quick-search-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
@@ -2347,12 +2681,11 @@
         grid-column: 1 / -1;
       }
 
-      .steps-flow-grid {
+      .steps-flow-grid,
+      .reviews-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
-    }
 
-    @media (max-width: 960px) {
       .hero-inner,
       .booking-layout,
       .gallery-stage,
@@ -2371,7 +2704,7 @@
       }
 
       .gallery-main-frame {
-        height: 260px;
+        height: 280px;
       }
 
       .summary-sidebar {
@@ -2379,64 +2712,159 @@
       }
     }
 
-    @media (max-width: 640px) {
+    @media (max-width: 767px) {
       header {
-        padding: 12px 14px;
+        padding: 11px 16px;
         gap: 8px;
       }
 
       .brand-name {
-        font-size: 1rem;
-        gap: 6px;
+        font-size: 1.08rem;
+        gap: 7px;
       }
 
       .brand-logo-mark {
-        width: 28px;
-        height: 28px;
-        font-size: 0.86rem;
-      }
-
-      .nav-actions {
-        gap: 6px;
-      }
-
-      .lang-toggle {
-        padding: 2px;
-      }
-
-      .lang-btn {
-        font-size: 0.72rem;
-        padding: 4px 7px;
-      }
-
-      .nav-switch-btn {
-        font-size: 0.76rem;
-        padding: 6px 10px;
-      }
-
-      .profile-btn {
-        padding: 3px 9px 3px 4px;
-        gap: 5px;
-        font-size: 0.78rem;
+        width: 30px;
+        height: 30px;
+        font-size: 0.9rem;
       }
 
       .hero {
         min-height: auto;
-        padding: 44px 20px 82px;
+        padding: 40px 18px 82px;
+        background-position: 62% center;
+      }
+
+      .hero-cta-row {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .hero-cta-row .cta-btn,
+      .hero-cta-row .cta-secondary-link {
+        width: 100%;
       }
 
       .quick-search-wrap {
-        margin-top: -42px;
-        padding: 0 16px 16px;
+        margin-top: -46px;
+        padding: 0 16px 14px;
+      }
+
+      .quick-search-card {
+        padding: 20px 16px;
       }
 
       .quick-search-grid,
       .steps-flow-grid,
+      .reviews-grid,
       .car-grid,
       .car-specs-list,
       .car-card-actions,
-      .picker-search-bar {
+      .picker-search-bar,
+      .schedule-grid-3,
+      .form-grid {
         grid-template-columns: 1fr;
+      }
+
+      .trip-type-bar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      #page2.inner-page {
+        padding: 16px 14px 104px;
+      }
+
+      #page2 .step-tracker {
+        display: none;
+      }
+
+      #page2 .page2-compact-progress {
+        display: flex;
+      }
+
+      #page2 .booking-banner {
+        padding: 20px 16px;
+        margin-bottom: 16px;
+      }
+
+      #page2 .section-card {
+        padding: 20px 16px;
+      }
+
+      #page2 .form-group {
+        margin-bottom: 16px;
+      }
+
+      #page2 .form-group input,
+      #page2 .form-group select,
+      #page2 .form-group textarea {
+        min-height: 48px;
+        font-size: 0.96rem;
+      }
+
+      #page2 .picker-action-row {
+        grid-template-columns: 1fr;
+      }
+
+      #page2 .gmaps-launch-btn {
+        min-height: 48px;
+        font-size: 0.92rem;
+      }
+
+      #page2 .swap-route-btn-wrap {
+        justify-content: flex-end;
+      }
+
+      #page2 .route-preview-box {
+        height: 220px;
+      }
+
+      #page2 .page2-actions {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        margin-top: 0;
+        padding: 12px 14px;
+        border-radius: 0;
+        border-left: none;
+        border-right: none;
+        z-index: 150;
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 10px;
+        box-shadow: 0 -6px 22px rgba(16, 43, 58, 0.14);
+      }
+
+      #page2 .secondary-back-btn {
+        min-height: 48px;
+        padding: 10px 14px;
+        width: auto;
+      }
+
+      #page2 .next-page-btn {
+        min-height: 48px;
+        padding: 12px 18px;
+        width: 100%;
+      }
+
+      .home-fleet-grid {
+        display: flex;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        gap: 14px;
+        padding-bottom: 10px;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      .home-car-card {
+        flex: 0 0 78vw;
+        max-width: 320px;
+        scroll-snap-align: start;
+      }
+
+      .home-car-img {
+        height: 152px;
       }
 
       .gallery-thumbs-grid {
@@ -2448,15 +2876,21 @@
       }
 
       .home-section {
-        padding: 44px 20px;
+        padding: 44px 18px;
       }
 
       .contact-support-card {
         padding: 24px 18px;
       }
 
+      .contact-actions-row,
+      .contact-actions-row a {
+        width: 100%;
+        justify-content: center;
+      }
+
       footer {
-        padding: 32px 20px 20px;
+        padding: 34px 18px 22px;
       }
 
       .section-card,
@@ -2471,6 +2905,76 @@
         width: 100%;
       }
     }
+
+    @media (max-width: 430px) {
+      header {
+        padding: 10px 12px;
+        gap: 6px;
+      }
+
+      .brand-name {
+        font-size: 1rem;
+      }
+
+      .lang-btn {
+        font-size: 0.72rem;
+        padding: 4px 8px;
+      }
+
+      .hamburger-btn {
+        width: 38px;
+        height: 38px;
+      }
+
+      .home-car-card {
+        flex: 0 0 85vw;
+      }
+    }
+
+    @media (max-width: 374px) {
+      header {
+        padding: 9px 10px;
+        gap: 4px;
+      }
+
+      .brand-name {
+        font-size: 0.92rem;
+        gap: 5px;
+      }
+
+      .brand-logo-mark {
+        width: 26px;
+        height: 26px;
+        font-size: 0.8rem;
+      }
+
+      .lang-btn {
+        font-size: 0.68rem;
+        padding: 4px 6px;
+      }
+
+      .hamburger-btn {
+        width: 36px;
+        height: 36px;
+      }
+
+      .hero h1 {
+        font-size: 1.92rem;
+      }
+    }
+
+    @media (min-width: 1440px) {
+      header {
+        padding: 14px 6%;
+      }
+
+      .hero-inner,
+      .home-section,
+      .footer-grid,
+      .footer-bottom {
+        max-width: 1360px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -2481,18 +2985,55 @@
       <span class="brand-logo-mark" aria-hidden="true">🚘</span>
       <span>Sateri <span class="brand-accent">Travels</span></span>
     </button>
+
+    <nav class="nav-center-links" aria-label="Primary Navigation">
+      <button type="button" class="nav-link-item" id="navLinkHome" onclick="showPage('page1')">Home</button>
+      <a href="#popular-vehicles" class="nav-link-item" id="navLinkFleet" onclick="handleSectionNav('#popular-vehicles')">Fleet</a>
+      <a href="#why-choose-us" class="nav-link-item" id="navLinkWhy" onclick="handleSectionNav('#why-choose-us')">Why Us</a>
+      <a href="#customer-reviews" class="nav-link-item" id="navLinkReviews" onclick="handleSectionNav('#customer-reviews')">Reviews</a>
+      <a href="#contact-support" class="nav-link-item" id="navLinkSupport" onclick="handleSectionNav('#contact-support')">Support</a>
+    </nav>
+
     <div class="nav-actions">
       <div class="lang-toggle" role="group" aria-label="Language Switcher">
         <button type="button" class="lang-btn active" id="langEnBtn" onclick="setLanguage('en')">EN</button>
         <button type="button" class="lang-btn" id="langMrBtn" onclick="setLanguage('mr')">मराठी</button>
       </div>
-      <button type="button" class="nav-switch-btn" id="navSwitchBtn" onclick="handleHeaderNav()">Book a Ride</button>
       <button type="button" class="profile-btn" onclick="openProfileModal()">
         <span class="profile-avatar" aria-hidden="true">👤</span>
         <span id="headerProfileText">Profile</span>
       </button>
+      <button type="button" class="nav-switch-btn" id="navSwitchBtn" onclick="handleHeaderNav()">Book Your Trip</button>
+      <button type="button" class="hamburger-btn" id="hamburgerBtn" aria-label="Open Navigation Menu" aria-expanded="false" aria-controls="mobileNavDrawer" onclick="toggleMobileDrawer(true)">
+        <span aria-hidden="true">☰</span>
+      </button>
     </div>
   </header>
+
+  <!-- MOBILE NAVIGATION DRAWER & BACKDROP -->
+  <div class="drawer-backdrop" id="drawerBackdrop" onclick="toggleMobileDrawer(false)"></div>
+  <aside class="mobile-nav-drawer" id="mobileNavDrawer" aria-label="Mobile Navigation" aria-hidden="true">
+    <div class="drawer-header">
+      <span class="brand-name" style="cursor: default;">
+        <span class="brand-logo-mark" aria-hidden="true">🚘</span>
+        <span>Sateri <span class="brand-accent">Travels</span></span>
+      </span>
+      <button type="button" class="drawer-close-btn" aria-label="Close Navigation Menu" onclick="toggleMobileDrawer(false)">&times;</button>
+    </div>
+
+    <div class="drawer-links">
+      <button type="button" class="drawer-link-btn" id="drawerLinkHome" onclick="showPage('page1'); toggleMobileDrawer(false);">Home</button>
+      <a href="#popular-vehicles" class="drawer-link-btn" id="drawerLinkFleet" onclick="handleSectionNav('#popular-vehicles'); toggleMobileDrawer(false);">Fleet</a>
+      <a href="#why-choose-us" class="drawer-link-btn" id="drawerLinkWhy" onclick="handleSectionNav('#why-choose-us'); toggleMobileDrawer(false);">Why Us</a>
+      <a href="#customer-reviews" class="drawer-link-btn" id="drawerLinkReviews" onclick="handleSectionNav('#customer-reviews'); toggleMobileDrawer(false);">Reviews</a>
+      <a href="#contact-support" class="drawer-link-btn" id="drawerLinkSupport" onclick="handleSectionNav('#contact-support'); toggleMobileDrawer(false);">Support</a>
+    </div>
+
+    <div class="drawer-footer-actions">
+      <button type="button" class="secondary-back-btn" style="width: 100%; padding: 10px 14px;" id="drawerProfileBtn" onclick="toggleMobileDrawer(false); openProfileModal();">👤 Profile</button>
+      <button type="button" class="nav-switch-btn" style="width: 100%; padding: 11px 16px;" id="drawerBookCta" onclick="toggleMobileDrawer(false); handleHeaderNav();">Book Your Trip</button>
+    </div>
+  </aside>
 
   <!-- ==================== PAGE 1: HOME LANDING PAGE ==================== -->
   <div id="page1" class="page-view active-page">
@@ -2505,6 +3046,11 @@
           <div class="hero-cta-row">
             <button type="button" class="cta-btn" id="heroCtaBtn" onclick="showPage('page2')">Book Your Trip &rarr;</button>
             <a href="#popular-vehicles" class="cta-secondary-link" id="heroFleetLink">Explore Fleet</a>
+          </div>
+          <div class="hero-trust-strip" aria-label="Service Highlights">
+            <span class="hero-trust-item"><span class="hero-trust-dot"></span>24/7 Local Pickup</span>
+            <span class="hero-trust-item"><span class="hero-trust-dot"></span>5 to 13 Seater Fleet</span>
+            <span class="hero-trust-item"><span class="hero-trust-dot"></span>Instant WhatsApp Booking</span>
           </div>
         </div>
 
@@ -2643,21 +3189,30 @@
       </div>
       <div class="reviews-grid">
         <div class="review-card">
-          <p class="review-quote" id="rev1Quote">“Booked Tata Punch for a family trip to Kolhapur. The car was clean, AC worked great, and pickup was right on time.”</p>
+          <div>
+            <div class="review-stars" aria-label="5 out of 5 stars">★★★★★</div>
+            <p class="review-quote" id="rev1Quote">“Booked Tata Punch for a family trip to Kolhapur. The car was clean, AC worked great, and pickup was right on time.”</p>
+          </div>
           <div class="review-author">
             <strong>Sandip Kulkarni</strong>
             <span id="rev1Tag">Tata Punch • Family Trip</span>
           </div>
         </div>
         <div class="review-card">
-          <p class="review-quote" id="rev2Quote">“13-Seater Traveller made our group family outing easy and comfortable. Plenty of space for luggage and polite driving.”</p>
+          <div>
+            <div class="review-stars" aria-label="5 out of 5 stars">★★★★★</div>
+            <p class="review-quote" id="rev2Quote">“13-Seater Traveller made our group family outing easy and comfortable. Plenty of space for luggage and polite driving.”</p>
+          </div>
           <div class="review-author">
             <strong>Pravin Jadhav</strong>
             <span id="rev2Tag">13-Seater • Group Tour</span>
           </div>
         </div>
         <div class="review-card">
-          <p class="review-quote" id="rev3Quote">“Marathi option made booking super easy for my parents. Clear pricing and quick confirmation on WhatsApp.”</p>
+          <div>
+            <div class="review-stars" aria-label="5 out of 5 stars">★★★★★</div>
+            <p class="review-quote" id="rev3Quote">“Marathi option made booking super easy for my parents. Clear pricing and quick confirmation on WhatsApp.”</p>
+          </div>
           <div class="review-author">
             <strong>Snehal Deshmukh</strong>
             <span id="rev3Tag">Tata Altroz • Local & Drop</span>
@@ -2719,6 +3274,11 @@
   <!-- ==================== PAGE 2: TRIP DETAILS & PASSENGER INFO ==================== -->
   <div id="page2" class="page-view inner-page">
     <div class="page-container-narrow">
+      <div class="page2-compact-progress" aria-live="polite">
+        <span id="p2CompactStepText">Step 1 of 3 • Trip &amp; Passenger</span>
+        <span class="pill" id="p2CompactBadge">Google Maps Route</span>
+      </div>
+
       <div class="step-tracker">
         <button type="button" class="tracker-pill active" id="p2Step1Pill">1. Trip & Passenger</button>
         <div class="tracker-divider"></div>
@@ -2737,7 +3297,6 @@
 
       <form id="tripInfoForm" novalidate onsubmit="handlePage2Submit(event)">
         <div class="booking-steps">
-          <!-- SECTION 1: TRIP DETAILS -->
           <div class="section-card trip-section-card">
             <div class="section-header">
               <div class="section-header-left">
@@ -2750,10 +3309,17 @@
               <span class="coord-pill" id="routingEngineBadge">Real Road Routing</span>
             </div>
 
-            <div class="form-grid">
+            <div class="trip-type-bar" role="tablist" aria-label="Quick Trip Type Selector">
+              <button type="button" class="trip-type-chip active" data-trip-value="One-Way Drop" id="chipOneWay" onclick="selectTripTypeChip('One-Way Drop')">One-Way</button>
+              <button type="button" class="trip-type-chip" data-trip-value="Round Trip" id="chipRoundTrip" onclick="selectTripTypeChip('Round Trip')">Round Trip</button>
+              <button type="button" class="trip-type-chip" data-trip-value="Local" id="chipLocal" onclick="selectTripTypeChip('Local')">Local</button>
+              <button type="button" class="trip-type-chip" data-trip-value="Outstation Tourist Package" id="chipTour" onclick="selectTripTypeChip('Outstation Tourist Package')">Tourist Tour</button>
+            </div>
+
+            <div class="schedule-grid-3">
               <div class="form-group">
                 <label for="tripType" id="lblTripType">Trip Type <span class="req-star">*</span></label>
-                <select id="tripType" onchange="validateField('tripType'); recalculateTripMetrics();" required>
+                <select id="tripType" onchange="syncTripTypeChipsFromSelect(); validateField('tripType'); recalculateTripMetrics();" required>
                   <option value="One-Way Drop" id="optOneWay">One-Way</option>
                   <option value="Round Trip" id="optRoundTrip">Round Trip</option>
                   <option value="Local" id="optLocal">Local</option>
@@ -2775,7 +3341,6 @@
               </div>
             </div>
 
-            <!-- PICKUP, SWAP & DESTINATION -->
             <div class="route-endpoints-wrapper">
               <div class="location-picker-box">
                 <div>
@@ -2824,7 +3389,6 @@
               </div>
             </div>
 
-            <!-- MULTIPLE STOPS -->
             <div class="stops-panel">
               <div class="stops-panel-head">
                 <span class="stops-panel-title" id="stopsPanelTitle">Intermediate Stops (Optional)</span>
@@ -2833,7 +3397,6 @@
               <div class="stops-list" id="stopsList"></div>
             </div>
 
-            <!-- ROUTE PREVIEW, DISTANCE & ESTIMATED TRAVEL TIME -->
             <div class="active-route-summary-card">
               <div class="route-endpoints-bar">
                 <div class="endpoint-chip-box">
@@ -2878,7 +3441,6 @@
             </div>
           </div>
 
-          <!-- SECTION 2: PASSENGER INFORMATION -->
           <div class="section-card passenger-section-card">
             <div class="section-header">
               <div class="section-header-left">
@@ -2921,7 +3483,6 @@
             </div>
           </div>
 
-          <!-- ATTRACTIVE NEXT BUTTON BAR -->
           <div class="page2-actions">
             <button type="button" class="secondary-back-btn" id="btnBackToHomePage2" onclick="showPage('page1')">&larr; Back to Home</button>
             <button type="submit" class="next-page-btn" id="btnNextToPage3">Next: Select Vehicle &rarr;</button>
@@ -3043,7 +3604,6 @@
 
       <div class="booking-layout">
         <div class="booking-steps">
-          <!-- 8-ANGLE IMAGE GALLERY -->
           <div class="section-card">
             <div class="section-header">
               <div class="section-header-left">
@@ -3079,7 +3639,6 @@
             <div class="gallery-thumbs-grid" id="galleryThumbsGrid"></div>
           </div>
 
-          <!-- VEHICLE SPECIFICATIONS -->
           <div class="section-card">
             <div class="section-header">
               <div class="section-header-left">
@@ -3102,7 +3661,6 @@
             <div class="specs-grid" id="p4InfoGrid"></div>
           </div>
 
-          <!-- ADDITIONAL TECHNICAL & COMFORT SPECS -->
           <div class="section-card">
             <div class="section-header">
               <div class="section-header-left">
@@ -3126,7 +3684,6 @@
           </div>
         </div>
 
-        <!-- STICKY BOOKING SUMMARY ON DESKTOP -->
         <aside class="summary-sidebar">
           <h3 id="p4BookingInfoTitle">Booking Summary</h3>
           <div class="sidebar-car-highlight">
@@ -3179,7 +3736,7 @@
   </div>
 
   <!-- FULLSCREEN GALLERY LIGHTBOX MODAL -->
-  <div class="lightbox-overlay" id="galleryLightbox" onclick="closeLightboxOnOutside(event)">
+  <div class="lightbox-overlay" id="galleryLightbox" role="dialog" aria-modal="true" onclick="closeLightboxOnOutside(event)">
     <div class="lightbox-top-bar">
       <div class="lightbox-caption" id="lightboxCaption">Tata Punch — 1. Front View</div>
       <button type="button" class="lightbox-close-btn" id="btnCloseLightbox" onclick="closeFullscreenGallery()">✕ Close</button>
@@ -3195,11 +3752,11 @@
   </div>
 
   <!-- GOOGLE MAPS LOCATION PICKER MODAL -->
-  <div class="modal-overlay" id="mapsPickerModal" onclick="closeModalOnOutside(event, 'mapsPickerModal')">
+  <div class="modal-overlay" id="mapsPickerModal" role="dialog" aria-modal="true" onclick="closeModalOnOutside(event, 'mapsPickerModal')">
     <div class="picker-modal-card">
       <button type="button" class="close-modal" onclick="closeModal('mapsPickerModal')">&times;</button>
       <h3 id="pickerModalTitle">Select Location on Google Maps</h3>
-      <p style="text-align: center; font-size: 0.85rem; color: #556570;" id="pickerModalSub">Search a place, enter coordinates (lat,lng), or click/drag on the map to set name, address & coordinates.</p>
+      <p style="text-align: center; font-size: 0.85rem; color: #718096;" id="pickerModalSub">Search a place, enter coordinates (lat,lng), or click/drag on the map to set name, address & coordinates.</p>
 
       <div class="picker-search-bar">
         <input type="text" id="pickerSearchInput" placeholder="Search location, address, or paste lat,lng / Google Maps URL" />
@@ -3236,7 +3793,7 @@
   </div>
 
   <!-- PROFILE MODAL -->
-  <div class="modal-overlay" id="profileModal" onclick="closeModalOnOutside(event, 'profileModal')">
+  <div class="modal-overlay" id="profileModal" role="dialog" aria-modal="true" onclick="closeModalOnOutside(event, 'profileModal')">
     <div class="modal-card">
       <button type="button" class="close-modal" onclick="closeModal('profileModal')">&times;</button>
       <h3 id="profModalTitle">Your Profile</h3>
@@ -3256,7 +3813,7 @@
   </div>
 
   <!-- POLICY MODAL -->
-  <div class="modal-overlay" id="policyModal" onclick="closeModalOnOutside(event, 'policyModal')">
+  <div class="modal-overlay" id="policyModal" role="dialog" aria-modal="true" onclick="closeModalOnOutside(event, 'policyModal')">
     <div class="modal-card">
       <button type="button" class="close-modal" onclick="closeModal('policyModal')">&times;</button>
       <h3 id="policyModalTitle">Booking & Fare Policy</h3>
@@ -3266,10 +3823,10 @@
   </div>
 
   <!-- BOOKING CONFIRMATION SUMMARY MODAL -->
-  <div class="modal-overlay" id="summaryOverlay" onclick="closeModalOnOutside(event, 'summaryOverlay')">
+  <div class="modal-overlay" id="summaryOverlay" role="dialog" aria-modal="true" onclick="closeModalOnOutside(event, 'summaryOverlay')">
     <div class="modal-card" style="max-width: 440px;">
       <h3 style="color: #159B65;" id="sumModalTitle">Booking Ready!</h3>
-      <p style="text-align: center; font-size: 0.88rem; color: #556570; margin-bottom: 16px;" id="sumModalSub">Review your trip summary and send it directly to confirm.</p>
+      <p style="text-align: center; font-size: 0.88rem; color: #718096; margin-bottom: 16px;" id="sumModalSub">Review your trip summary and send it directly to confirm.</p>
       <div class="summary-rows" id="summaryContent"></div>
       <a id="whatsappLink" href="#" target="_blank" rel="noopener noreferrer" class="whatsapp-btn">📲 Confirm via WhatsApp</a>
       <button type="button" class="close-summary-btn" id="btnEditDetails" onclick="closeModal('summaryOverlay')">Close</button>
@@ -3277,15 +3834,20 @@
   </div>
 
   <!-- WELCOME TOAST -->
-  <div class="welcome-toast" id="welcomeToast"></div>
+  <div class="welcome-toast" id="welcomeToast" role="status" aria-live="polite"></div>
 
   <script>
     const translations = {
       en: {
         pageTitle: 'Sateri Travels - Local & Tourist Car Rentals',
-        bookRide: 'Book a Ride',
+        bookRide: 'Book Your Trip',
         backHome: '← Home',
         profileDefault: 'Profile',
+        navHome: 'Home',
+        navFleet: 'Fleet',
+        navWhy: 'Why Us',
+        navReviews: 'Reviews',
+        navSupport: 'Support',
         heroBadge: '✨ Local & Tourist Car Rentals',
         heroTitle: 'Your Journey, Our Responsibility.',
         heroDesc: 'Comfortable, reliable rides for village travel, family trips, and tourist tours—from compact cars to 7-seater and 13-seater vehicles.',
@@ -3400,7 +3962,8 @@
           }
         },
 
-        // Page 2
+        p2CompactStepText: 'Step 1 of 3 • Trip & Passenger',
+        p2CompactBadge: 'Google Maps Route',
         p2Step1Pill: '1. Trip & Passenger',
         p2Step2Pill: '2. Select Vehicle',
         p2Step3Pill: '3. Car Gallery & Specs',
@@ -3409,6 +3972,10 @@
         p2BannerDesc: 'Select your trip type, date, time, route stops on Google Maps, and passenger details to continue.',
         step1Title: 'Section 1: Trip Details & Google Maps Route',
         step1Sub: 'Choose trip type, schedule, multiple stops, and select locations on Google Maps',
+        chipOneWay: 'One-Way',
+        chipRoundTrip: 'Round Trip',
+        chipLocal: 'Local',
+        chipTour: 'Tourist Tour',
         lblTripType: 'Trip Type',
         optOneWay: 'One-Way',
         optRoundTrip: 'Round Trip',
@@ -3474,7 +4041,6 @@
         btnCancelPicker: 'Cancel',
         btnConfirmPicker: 'Use Selected Location',
 
-        // Page 3
         p3Step1Pill: '✓ 1. Trip & Passenger',
         p3Step2Pill: '2. Select Vehicle',
         p3Step3Pill: '3. Car Gallery & Specs',
@@ -3512,7 +4078,6 @@
         p3SidebarNote: 'Selected vehicle updates your booking summary live.',
         carSelectedToast: (carName) => `${carName} selected for your trip.`,
 
-        // Page 4
         p4Step1Pill: '✓ 1. Trip & Passenger',
         p4Step2Pill: '✓ 2. Select Vehicle',
         p4Step3Pill: '3. Car Gallery & Specs',
@@ -3598,6 +4163,11 @@
         bookRide: 'गाडी बुक करा',
         backHome: '← मुख्यपृष्ठ',
         profileDefault: 'प्रोफाईल',
+        navHome: 'मुख्यपृष्ठ',
+        navFleet: 'गाड्या',
+        navWhy: 'वैशिष्ट्ये',
+        navReviews: 'अभिप्राय',
+        navSupport: 'सहाय्य',
         heroBadge: '✨ स्थानिक व पर्यटन कार भाडे सेवा',
         heroTitle: 'तुमचा प्रवास, आमची जबाबदारी.',
         heroDesc: 'गाव प्रवास, कौटुंबिक सहली आणि पर्यटन टूर्ससाठी आरामदायी व खात्रीशीर गाड्या — लहान कारपासून ७-सीटर आणि १३-सीटर वाहनांपर्यंत.',
@@ -3712,7 +4282,8 @@
           }
         },
 
-        // Page 2
+        p2CompactStepText: 'टप्पा १ / ३ • प्रवास व प्रवासी',
+        p2CompactBadge: 'Google Maps मार्ग',
         p2Step1Pill: '१. प्रवास व प्रवासी',
         p2Step2Pill: '२. गाडी निवडा',
         p2Step3Pill: '३. गॅलरी व माहिती',
@@ -3721,6 +4292,10 @@
         p2BannerDesc: 'प्रवासाचा प्रकार, तारीख, वेळ, Google Maps वर मार्ग/थांबे आणि प्रवासी माहिती भरा.',
         step1Title: 'विभाग १: प्रवास तपशील व Google Maps मार्ग',
         step1Sub: 'प्रकार, वेळ, थांबे निवडा आणि Google Maps वर ठिकाणे निश्चित करा',
+        chipOneWay: 'वन-वे',
+        chipRoundTrip: 'राउंड ट्रिप',
+        chipLocal: 'लोकल',
+        chipTour: 'पर्यटन सहल',
         lblTripType: 'प्रवासाचा प्रकार',
         optOneWay: 'वन-वे',
         optRoundTrip: 'राउंड ट्रिप',
@@ -3786,7 +4361,6 @@
         btnCancelPicker: 'रद्द करा',
         btnConfirmPicker: 'निवडलेले ठिकाण वापरा',
 
-        // Page 3
         p3Step1Pill: '✓ १. प्रवास व प्रवासी',
         p3Step2Pill: '२. गाडी निवडा',
         p3Step3Pill: '३. गॅलरी व माहिती',
@@ -3824,7 +4398,6 @@
         p3SidebarNote: 'निवडलेली गाडी बुकिंग सारांशात लगेच दिसते.',
         carSelectedToast: (carName) => `${carName} गाडी निवडली आहे.`,
 
-        // Page 4
         p4Step1Pill: '✓ १. प्रवास व प्रवासी',
         p4Step2Pill: '✓ २. गाडी निवडा',
         p4Step3Pill: '३. गॅलरी व माहिती',
@@ -3907,7 +4480,6 @@
       }
     };
 
-    // Fallback image generator so every image has reliable fallback on load error
     function createFallbackImage(labelText) {
       const safeLabel = String(labelText || 'Sateri Travels').slice(0, 34);
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500">
@@ -3934,7 +4506,6 @@
       };
     }
 
-    // Distinct photo sets per vehicle (no shared full gallery across cars)
     const PUNCH_PHOTOS = {
       front: 'https://c.ndtvimg.com/2021-10/eed7oot4_tata-punch-micro-suv-official-unveil-live-updates-features-specifications-launch-date-images_625x300_04_October_21.jpg',
       rear: 'https://imgd.aeplcdn.com/664x374/n/cw/ec/39015/punch-exterior-rear-view-3.jpeg?isig=0&q=80',
@@ -4038,10 +4609,10 @@
       front: 'https://imgd.aeplcdn.com/1920x1080/cw/ec/26351/Tata-Hexa-Right-Front-Three-Quarter-96011.jpg?v=201711021421&q=80&q=80',
       rear: 'https://imgd.aeplcdn.com/664x374/cw/ec/26351/Tata-Hexa-Rear-Three-Quarter-96013.jpg?v=201711021421&q=80',
       side: 'https://imgd.aeplcdn.com/664x374/cw/ec/26351/Tata-Hexa-Left-Side-View-96012.jpg?v=201711021421&q=80',
-      interior: 'http://i.ndtvimg.com/i/2016-10/tata-hexa-cabin_827x510_81477068372.jpg',
+      interior: 'https://imgd.aeplcdn.com/664x374/cw/ec/26351/Tata-Hexa-Interior-96014.jpg?v=201711021421&q=80',
       frontSeats: 'https://stimg.cardekho.com/images/carinteriorimages/630x420/Tata/Hexa/7890/1679345678901/front-seats-103.jpg?tr=w-420',
       rearSeats: 'https://stimg.cardekho.com/images/carinteriorimages/630x420/Tata/Hexa/7890/1679345690123/rear-seats-104.jpg?tr=w-420',
-      dashboard: 'http://i.ndtvimg.com/i/2016-10/tata-hexa-cabin_827x510_81477068372.jpg',
+      dashboard: 'https://imgd.aeplcdn.com/664x374/cw/ec/26351/Tata-Hexa-Dashboard-96015.jpg?v=201711021421&q=80',
       boot: 'https://stimg.cardekho.com/images/carinteriorimages/630x420/Tata/Hexa/7890/1679345712345/boot-space-106.jpg?tr=w-420'
     };
 
@@ -4334,7 +4905,6 @@
       }
     ];
 
-    // Exact 8-angle sequence requested
     const galleryAngleKeys = [
       'front',
       'rear',
@@ -4379,6 +4949,28 @@
     let routePreviewGMap = null;
     let routePreviewDirectionsRenderer = null;
 
+    function toggleMobileDrawer(open) {
+      const drawer = document.getElementById('mobileNavDrawer');
+      const backdrop = document.getElementById('drawerBackdrop');
+      const btn = document.getElementById('hamburgerBtn');
+      const isOpen = Boolean(open);
+      drawer.classList.toggle('open', isOpen);
+      backdrop.classList.toggle('open', isOpen);
+      drawer.setAttribute('aria-hidden', String(!isOpen));
+      btn.setAttribute('aria-expanded', String(isOpen));
+      document.body.style.overflow = isOpen ? 'hidden' : '';
+    }
+
+    function handleSectionNav(hashSelector) {
+      if (currentPage !== 'page1') {
+        showPage('page1');
+        setTimeout(() => {
+          const target = document.querySelector(hashSelector);
+          if (target) target.scrollIntoView({ behavior: 'smooth' });
+        }, 60);
+      }
+    }
+
     function getSavedUser() {
       try {
         return JSON.parse(localStorage.getItem('travelUser'));
@@ -4414,13 +5006,38 @@
       document.addEventListener('keydown', handleGalleryKeyboard);
 
       setLanguage(currentLang);
+      syncTripTypeChipsFromSelect();
       syncUIWithUser();
       renderStopsList();
       updateGoogleMapsLinks();
       recalculateTripMetrics();
     });
 
+    function selectTripTypeChip(value) {
+      const selectEl = document.getElementById('tripType');
+      if (!selectEl) return;
+      selectEl.value = value;
+      syncTripTypeChipsFromSelect();
+      validateField('tripType');
+      recalculateTripMetrics();
+    }
+
+    function syncTripTypeChipsFromSelect() {
+      const selectEl = document.getElementById('tripType');
+      if (!selectEl) return;
+      const val = selectEl.value;
+      document.querySelectorAll('.trip-type-chip').forEach(chip => {
+        chip.classList.toggle('active', chip.dataset.tripValue === val);
+      });
+    }
+
     function handleGalleryKeyboard(e) {
+      const drawerOpen = document.getElementById('mobileNavDrawer').classList.contains('open');
+      if (e.key === 'Escape' && drawerOpen) {
+        toggleMobileDrawer(false);
+        return;
+      }
+
       const lightboxOpen = document.getElementById('galleryLightbox').classList.contains('active');
       if (!lightboxOpen && currentPage !== 'page4') return;
 
@@ -4845,6 +5462,7 @@
       const lng = coordParts.length === 2 ? parseFloat(coordParts[1]) : pickerDraft.lng;
 
       if (!nameVal || Number.isNaN(lat) || Number.isNaN(lng)) {
+        showToast(translations[currentLang].errLocationRequired);
         return;
       }
 
@@ -4975,7 +5593,7 @@
           return true;
         }
       } catch (e) {
-        return false;
+        // Ignore transient lookup failure
       }
       return false;
     }
@@ -4983,322 +5601,230 @@
     async function recalculateTripMetrics() {
       const seq = ++routeCalcSeq;
       const t = translations[currentLang];
-
-      const hasPickupText = Boolean((pickupLocationData.name || '').trim());
-      const hasDropText = Boolean((dropLocationData.name || '').trim());
-
-      if (!hasPickupText || !hasDropText) {
-        computedDistanceLabel = '—';
-        computedDurationLabel = '—';
-        document.getElementById('valDistanceMetric').textContent = '—';
-        document.getElementById('valDurationMetric').textContent = '—';
-        document.getElementById('routeStatusNote').textContent = t.routeNeedCoordsNote;
-        syncBookingInfo();
-        return;
-      }
+      const tripType = document.getElementById('tripType').value;
+      const multiplier = tripType === 'Round Trip' ? 2 : 1;
 
       document.getElementById('valDistanceMetric').textContent = t.calculatingText;
       document.getElementById('valDurationMetric').textContent = t.calculatingText;
 
-      const pReady = await geocodeIfMissingCoords(pickupLocationData);
-      const dReady = await geocodeIfMissingCoords(dropLocationData);
+      await Promise.all([
+        geocodeIfMissingCoords(pickupLocationData),
+        geocodeIfMissingCoords(dropLocationData),
+        ...intermediateStops.map(stop => geocodeIfMissingCoords(stop))
+      ]);
+
       if (seq !== routeCalcSeq) return;
 
-      const activeStops = intermediateStops.filter(s => s.name && s.name.trim());
-      for (const st of activeStops) {
-        await geocodeIfMissingCoords(st);
-        if (seq !== routeCalcSeq) return;
+      const points = [];
+      if (typeof pickupLocationData.lat === 'number' && typeof pickupLocationData.lng === 'number') {
+        points.push({ lat: pickupLocationData.lat, lng: pickupLocationData.lng });
+      }
+      intermediateStops.forEach(s => {
+        if (typeof s.lat === 'number' && typeof s.lng === 'number') {
+          points.push({ lat: s.lat, lng: s.lng });
+        }
+      });
+      if (typeof dropLocationData.lat === 'number' && typeof dropLocationData.lng === 'number') {
+        points.push({ lat: dropLocationData.lat, lng: dropLocationData.lng });
       }
 
-      updateGoogleMapsLinks();
-
-      if (!pReady || !dReady) {
+      if (points.length < 2) {
         computedDistanceLabel = '—';
         computedDurationLabel = '—';
-        document.getElementById('valDistanceMetric').textContent = '—';
-        document.getElementById('valDurationMetric').textContent = '—';
+        document.getElementById('valDistanceMetric').textContent = computedDistanceLabel;
+        document.getElementById('valDurationMetric').textContent = computedDurationLabel;
         document.getElementById('routeStatusNote').textContent = t.routeNeedCoordsNote;
         syncBookingInfo();
         return;
       }
 
-      const tripVal = document.getElementById('tripType').value;
-      const isRoundTrip = tripVal === 'Round Trip';
+      updateGoogleMapsLinks();
 
       if (window.google && window.google.maps && window.google.maps.DirectionsService) {
-        const directionsService = new google.maps.DirectionsService();
-        const waypoints = activeStops
-          .filter(s => typeof s.lat === 'number' && typeof s.lng === 'number')
-          .map(s => ({ location: { lat: s.lat, lng: s.lng }, stopover: true }));
+        const ds = new google.maps.DirectionsService();
+        const origin = points[0];
+        const destination = points[points.length - 1];
+        const waypoints = points.slice(1, -1).map(p => ({ location: p, stopover: true }));
 
-        directionsService.route(
-          {
-            origin: { lat: pickupLocationData.lat, lng: pickupLocationData.lng },
-            destination: { lat: dropLocationData.lat, lng: dropLocationData.lng },
-            waypoints,
-            travelMode: google.maps.TravelMode.DRIVING
-          },
-          (result, status) => {
-            if (seq !== routeCalcSeq) return;
-            if (status === 'OK' && result && result.routes && result.routes[0]) {
-              let meters = 0;
-              let seconds = 0;
-              result.routes[0].legs.forEach(leg => {
-                meters += leg.distance ? leg.distance.value : 0;
-                seconds += leg.duration ? leg.duration.value : 0;
-              });
-              const mult = isRoundTrip ? 2 : 1;
-              const km = (meters / 1000) * mult;
-              const mins = (seconds / 60) * mult;
+        ds.route({
+          origin,
+          destination,
+          waypoints,
+          travelMode: google.maps.TravelMode.DRIVING
+        }, (result, status) => {
+          if (seq !== routeCalcSeq) return;
+          if (status === 'OK' && result && result.routes && result.routes[0]) {
+            let totalMeters = 0;
+            let totalSeconds = 0;
+            result.routes[0].legs.forEach(leg => {
+              totalMeters += leg.distance.value;
+              totalSeconds += leg.duration.value;
+            });
 
-              computedDistanceLabel = t.kmUnit(km);
-              computedDurationLabel = formatDuration(mins);
-              document.getElementById('valDistanceMetric').textContent = computedDistanceLabel;
-              document.getElementById('valDurationMetric').textContent = computedDurationLabel;
-              document.getElementById('routeStatusNote').textContent = t.routeReadyNote('Google Maps Directions');
-              renderRoutePreviewMap(result);
-              syncBookingInfo();
-            }
+            const totalKm = (totalMeters / 1000) * multiplier;
+            const totalMinutes = (totalSeconds / 60) * multiplier;
+
+            computedDistanceLabel = t.kmUnit(totalKm);
+            computedDurationLabel = formatDuration(totalMinutes);
+            document.getElementById('valDistanceMetric').textContent = computedDistanceLabel;
+            document.getElementById('valDurationMetric').textContent = computedDurationLabel;
+            document.getElementById('routeStatusNote').textContent = t.routeReadyNote('Google Maps Directions');
+            renderRoutePreviewOnMap(points, result);
+            syncBookingInfo();
+            return;
           }
-        );
+          calculateViaOSRM(seq, points, multiplier);
+        });
         return;
       }
 
-      const points = [
-        pickupLocationData,
-        ...activeStops.filter(s => typeof s.lat === 'number' && typeof s.lng === 'number'),
-        dropLocationData
-      ];
-      const coordChain = points.map(pt => `${pt.lng},${pt.lat}`).join(';');
+      await calculateViaOSRM(seq, points, multiplier);
+    }
+
+    async function calculateViaOSRM(seq, points, multiplier) {
+      const t = translations[currentLang];
+      const coordsParam = points.map(p => `${p.lng},${p.lat}`).join(';');
 
       try {
-        const resp = await fetch(`https://router.project-osrm.org/route/v1/driving/${coordChain}?overview=full&geometries=geojson`);
+        const resp = await fetch(`https://router.project-osrm.org/route/v1/driving/${coordsParam}?overview=full&geometries=geojson`);
         const data = await resp.json();
         if (seq !== routeCalcSeq) return;
 
         if (data && data.code === 'Ok' && data.routes && data.routes[0]) {
-          const mult = isRoundTrip ? 2 : 1;
-          const km = (data.routes[0].distance / 1000) * mult;
-          const mins = (data.routes[0].duration / 60) * mult;
+          const totalKm = (data.routes[0].distance / 1000) * multiplier;
+          const totalMinutes = (data.routes[0].duration / 60) * multiplier;
 
-          computedDistanceLabel = t.kmUnit(km);
-          computedDurationLabel = formatDuration(mins);
+          computedDistanceLabel = t.kmUnit(totalKm);
+          computedDurationLabel = formatDuration(totalMinutes);
           document.getElementById('valDistanceMetric').textContent = computedDistanceLabel;
           document.getElementById('valDurationMetric').textContent = computedDurationLabel;
-          document.getElementById('routeStatusNote').textContent = t.routeReadyNote('OSRM Road Network');
-          renderOsrmRoutePreview(points, data.routes[0].geometry);
+          document.getElementById('routeStatusNote').textContent = t.routeReadyNote('OSRM Road Routing');
+          renderRoutePreviewOnMap(points, null, data.routes[0].geometry);
           syncBookingInfo();
           return;
         }
-      } catch (err) {
-        // Handled below
+      } catch (e) {
+        // Fallback below
       }
 
-      computedDistanceLabel = '—';
-      computedDurationLabel = '—';
-      document.getElementById('valDistanceMetric').textContent = '—';
-      document.getElementById('valDurationMetric').textContent = '—';
-      document.getElementById('routeStatusNote').textContent = t.routeNeedCoordsNote;
+      if (seq !== routeCalcSeq) return;
+      let straightKm = 0;
+      for (let i = 0; i < points.length - 1; i++) {
+        straightKm += haversineKm(points[i].lat, points[i].lng, points[i + 1].lat, points[i + 1].lng);
+      }
+      const totalKm = straightKm * 1.25 * multiplier;
+      const totalMinutes = (totalKm / 42) * 60;
+
+      computedDistanceLabel = t.kmUnit(totalKm);
+      computedDurationLabel = formatDuration(totalMinutes);
+      document.getElementById('valDistanceMetric').textContent = computedDistanceLabel;
+      document.getElementById('valDurationMetric').textContent = computedDurationLabel;
+      document.getElementById('routeStatusNote').textContent = t.routeReadyNote('Road Estimate Fallback');
+      renderRoutePreviewOnMap(points, null, null);
       syncBookingInfo();
     }
 
-    function renderRoutePreviewMap(directionsResult) {
-      const canvas = document.getElementById('routePreviewCanvas');
-      if (!window.google || !window.google.maps) return;
-      if (!routePreviewGMap) {
-        routePreviewGMap = new google.maps.Map(canvas, {
-          center: { lat: pickupLocationData.lat, lng: pickupLocationData.lng },
-          zoom: 11,
-          mapTypeControl: false,
-          streetViewControl: false
-        });
-        routePreviewDirectionsRenderer = new google.maps.DirectionsRenderer({
-          map: routePreviewGMap,
-          suppressMarkers: false
-        });
-      }
-      routePreviewDirectionsRenderer.setDirections(directionsResult);
+    function haversineKm(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+        Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
-    function renderOsrmRoutePreview(points, geometry) {
-      const canvas = document.getElementById('routePreviewCanvas');
+    function renderRoutePreviewOnMap(points, gDirectionsResult, osrmGeometry) {
+      const container = document.getElementById('routePreviewCanvas');
+
       if (window.google && window.google.maps) {
-        renderRoutePreviewMap(null);
+        if (!routePreviewGMap) {
+          routePreviewGMap = new google.maps.Map(container, {
+            center: points[0],
+            zoom: 11,
+            mapTypeControl: false,
+            streetViewControl: false
+          });
+          routePreviewDirectionsRenderer = new google.maps.DirectionsRenderer({
+            map: routePreviewGMap,
+            suppressMarkers: false
+          });
+        }
+
+        if (gDirectionsResult) {
+          routePreviewDirectionsRenderer.setDirections(gDirectionsResult);
+        } else {
+          const bounds = new google.maps.LatLngBounds();
+          points.forEach(p => {
+            bounds.extend(p);
+            new google.maps.Marker({ position: p, map: routePreviewGMap });
+          });
+          routePreviewGMap.fitBounds(bounds);
+        }
         return;
       }
-      const midLat = ((points[0].lat + points[points.length - 1].lat) / 2).toFixed(5);
-      const midLng = ((points[0].lng + points[points.length - 1].lng) / 2).toFixed(5);
+
       const lats = points.map(p => p.lat);
       const lngs = points.map(p => p.lng);
-      const minLat = (Math.min(...lats) - 0.03).toFixed(5);
-      const maxLat = (Math.max(...lats) + 0.03).toFixed(5);
-      const minLng = (Math.min(...lngs) - 0.03).toFixed(5);
-      const maxLng = (Math.max(...lngs) + 0.03).toFixed(5);
+      if (osrmGeometry && Array.isArray(osrmGeometry.coordinates)) {
+        osrmGeometry.coordinates.forEach(c => {
+          lngs.push(c[0]);
+          lats.push(c[1]);
+        });
+      }
 
-      canvas.innerHTML = `
+      const minLat = Math.min(...lats);
+      const maxLat = Math.max(...lats);
+      const minLng = Math.min(...lngs);
+      const maxLng = Math.max(...lngs);
+      const padLat = Math.max((maxLat - minLat) * 0.25, 0.03);
+      const padLng = Math.max((maxLng - minLng) * 0.25, 0.03);
+
+      const bbox = `${(minLng - padLng).toFixed(5)}%2C${(minLat - padLat).toFixed(5)}%2C${(maxLng + padLng).toFixed(5)}%2C${(maxLat + padLat).toFixed(5)}`;
+      const markerParam = `&marker=${points[0].lat.toFixed(5)}%2C${points[0].lng.toFixed(5)}`;
+
+      container.innerHTML = `
         <iframe
-          title="Route Preview"
+          title="Route Preview Map"
           style="width:100%;height:100%;border:0;"
           loading="lazy"
-          src="https://www.openstreetmap.org/export/embed.html?bbox=${minLng}%2C${minLat}%2C${maxLng}%2C${maxLat}&layer=mapnik&marker=${midLat}%2C${midLng}">
+          src="https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik${markerParam}">
         </iframe>
       `;
     }
 
-    function validateField(fieldId) {
-      const t = translations[currentLang];
-      const el = document.getElementById(fieldId);
-      const errMap = {
-        tripType: 'errTripType',
-        pickupDate: 'errPickupDate',
-        pickupTime: 'errPickupTime',
-        pickupLocation: 'errPickupLocation',
-        dropLocation: 'errDropLocation',
-        custName: 'errCustName',
-        custPhone: 'errCustPhone',
-        passengerCount: 'errPassengerCount'
-      };
-      const errEl = document.getElementById(errMap[fieldId]);
-      if (!el || !errEl) return true;
-
-      const val = (el.value || '').trim();
-      let message = '';
-
-      if (fieldId === 'tripType' || fieldId === 'pickupTime') {
-        if (!val) message = t.errRequired;
-      } else if (fieldId === 'pickupDate') {
-        if (!val) {
-          message = t.errRequired;
-        } else if (val < getTodayISO()) {
-          message = t.errInvalidDate;
-        }
-      } else if (fieldId === 'pickupLocation' || fieldId === 'dropLocation') {
-        if (!val) message = t.errLocationRequired;
-      } else if (fieldId === 'custName') {
-        if (!val) message = t.errRequired;
-      } else if (fieldId === 'custPhone') {
-        const digits = val.replace(/\D/g, '');
-        if (!val) message = t.errRequired;
-        else if (digits.length < 10 || digits.length > 15) message = t.errInvalidPhone;
-      } else if (fieldId === 'passengerCount') {
-        const num = Number(val);
-        if (!val) message = t.errRequired;
-        else if (!Number.isInteger(num) || num < 1) message = t.errInvalidPassengers;
-      }
-
-      if (message) {
-        el.classList.add('input-error');
-        errEl.textContent = message;
-        errEl.classList.add('visible');
-        return false;
-      } else {
-        el.classList.remove('input-error');
-        errEl.textContent = '';
-        errEl.classList.remove('visible');
-        return true;
-      }
-    }
-
-    function validateAllPage2Fields() {
-      const fields = [
-        'tripType',
-        'pickupDate',
-        'pickupTime',
-        'pickupLocation',
-        'dropLocation',
-        'custName',
-        'custPhone',
-        'passengerCount'
-      ];
-      let firstInvalid = null;
-      let allValid = true;
-
-      fields.forEach(id => {
-        const ok = validateField(id);
-        if (!ok) {
-          allValid = false;
-          if (!firstInvalid) firstInvalid = document.getElementById(id);
-        }
-      });
-
-      if (!allValid && firstInvalid) {
-        firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        firstInvalid.focus();
-      }
-      return allValid;
-    }
-
-    function renderHomePopularVehicles() {
-      const homeGrid = document.getElementById('homeFleetGrid');
-      if (!homeGrid) return;
-      homeGrid.innerHTML = '';
-      const t = translations[currentLang];
-
-      fleetData.slice(0, 8).forEach(car => {
-        const card = document.createElement('div');
-        card.className = 'home-car-card';
-        card.onclick = () => openVehicleDetailsPage(car.id);
-
-        const imgEl = document.createElement('img');
-        imgEl.src = car.cardPhoto;
-        imgEl.alt = car.name[currentLang];
-        imgEl.loading = 'lazy';
-        applyImageFallback(imgEl, `${car.name[currentLang]} Front View`);
-
-        const imgBox = document.createElement('div');
-        imgBox.className = 'home-car-img';
-        imgBox.appendChild(imgEl);
-
-        const topDiv = document.createElement('div');
-        topDiv.innerHTML = `
-          <div class="home-car-top">
-            <span class="home-car-tag">${escapeHtml(car.category[currentLang])}</span>
-            <span class="home-car-seats">👥 ${escapeHtml(car.seats[currentLang])}</span>
-          </div>
-          <h3 class="home-car-title">${escapeHtml(car.name[currentLang])}</h3>
-          <p class="home-car-sub">${escapeHtml(car.ac[currentLang])} • ${escapeHtml(car.luggage[currentLang])}</p>
-        `;
-
-        const topWrap = document.createElement('div');
-        topWrap.appendChild(imgBox);
-        topWrap.appendChild(topDiv);
-
-        const footerDiv = document.createElement('div');
-        footerDiv.className = 'home-car-footer';
-        footerDiv.innerHTML = `
-          <span class="home-car-price">${escapeHtml(car.rate[currentLang])}</span>
-          <span class="home-car-link">${escapeHtml(t.homeCardInspect)}</span>
-        `;
-
-        card.appendChild(topWrap);
-        card.appendChild(footerDiv);
-        homeGrid.appendChild(card);
-      });
-    }
-
     function setLanguage(lang) {
-      currentLang = lang === 'mr' ? 'mr' : 'en';
-      localStorage.setItem('travelLang', currentLang);
-      document.documentElement.lang = currentLang;
+      currentLang = lang;
+      localStorage.setItem('travelLang', lang);
+      document.documentElement.lang = lang === 'mr' ? 'mr' : 'en';
 
-      document.getElementById('langEnBtn').classList.toggle('active', currentLang === 'en');
-      document.getElementById('langMrBtn').classList.toggle('active', currentLang === 'mr');
+      document.getElementById('langEnBtn').classList.toggle('active', lang === 'en');
+      document.getElementById('langMrBtn').classList.toggle('active', lang === 'mr');
 
-      const t = translations[currentLang];
+      const t = translations[lang];
       document.title = t.pageTitle;
-      document.getElementById('navSwitchBtn').textContent = currentPage === 'page1' ? t.bookRide : t.backHome;
 
-      const savedUser = getSavedUser();
-      if (!savedUser || !savedUser.name) {
-        document.getElementById('headerProfileText').textContent = t.profileDefault;
-      }
+      document.getElementById('navLinkHome').textContent = t.navHome;
+      document.getElementById('navLinkFleet').textContent = t.navFleet;
+      document.getElementById('navLinkWhy').textContent = t.navWhy;
+      document.getElementById('navLinkReviews').textContent = t.navReviews;
+      document.getElementById('navLinkSupport').textContent = t.navSupport;
 
-      // Page 1
+      document.getElementById('drawerLinkHome').textContent = t.navHome;
+      document.getElementById('drawerLinkFleet').textContent = t.navFleet;
+      document.getElementById('drawerLinkWhy').textContent = t.navWhy;
+      document.getElementById('drawerLinkReviews').textContent = t.navReviews;
+      document.getElementById('drawerLinkSupport').textContent = t.navSupport;
+      document.getElementById('drawerProfileBtn').textContent = `👤 ${t.profileDefault}`;
+      document.getElementById('drawerBookCta').textContent = currentPage === 'page1' ? t.bookRide : t.backHome;
+
       document.getElementById('heroBadge').textContent = t.heroBadge;
       document.getElementById('heroTitle').textContent = t.heroTitle;
       document.getElementById('heroDesc').textContent = t.heroDesc;
       document.getElementById('heroCtaBtn').textContent = t.heroCta;
       document.getElementById('heroFleetLink').textContent = t.heroFleetLink;
+
       document.getElementById('midLoginTitle').textContent = t.midLoginTitle;
       document.getElementById('midLoginSub').textContent = t.midLoginSub;
       document.getElementById('lblMidName').textContent = t.lblName;
@@ -5381,16 +5907,20 @@
       document.getElementById('footerTagline').textContent = t.footerTagline;
       document.getElementById('btnClosePolicy').textContent = t.btnClosePolicy;
 
-      // Page 2
+      document.getElementById('p2CompactStepText').textContent = t.p2CompactStepText;
+      document.getElementById('p2CompactBadge').textContent = t.p2CompactBadge;
       document.getElementById('p2Step1Pill').textContent = t.p2Step1Pill;
       document.getElementById('p2Step2Pill').textContent = t.p2Step2Pill;
       document.getElementById('p2Step3Pill').textContent = t.p2Step3Pill;
       document.getElementById('p2BannerTag').textContent = t.p2BannerTag;
       document.getElementById('p2BannerTitle').textContent = t.p2BannerTitle;
       document.getElementById('p2BannerDesc').textContent = t.p2BannerDesc;
-
       document.getElementById('step1Title').textContent = t.step1Title;
       document.getElementById('step1Sub').textContent = t.step1Sub;
+      document.getElementById('chipOneWay').textContent = t.chipOneWay;
+      document.getElementById('chipRoundTrip').textContent = t.chipRoundTrip;
+      document.getElementById('chipLocal').textContent = t.chipLocal;
+      document.getElementById('chipTour').textContent = t.chipTour;
       document.getElementById('lblTripType').innerHTML = `${t.lblTripType} <span class="req-star">*</span>`;
       document.getElementById('optOneWay').textContent = t.optOneWay;
       document.getElementById('optRoundTrip').textContent = t.optRoundTrip;
@@ -5408,7 +5938,6 @@
       document.getElementById('btnSwapRoute').setAttribute('aria-label', t.btnSwapRouteTitle);
       document.getElementById('stopsPanelTitle').textContent = t.stopsPanelTitle;
       document.getElementById('btnAddStop').textContent = t.btnAddStop;
-
       document.getElementById('lblDisplayPickup').textContent = t.lblDisplayPickup;
       document.getElementById('lblDisplayStops').textContent = t.lblDisplayStops;
       document.getElementById('lblDisplayDrop').textContent = t.lblDisplayDrop;
@@ -5431,7 +5960,6 @@
       document.getElementById('btnBackToHomePage2').textContent = t.btnBackToHomePage2;
       document.getElementById('btnNextToPage3').textContent = t.btnNextToPage3;
 
-      // Page 3
       document.getElementById('p3Step1Pill').textContent = t.p3Step1Pill;
       document.getElementById('p3Step2Pill').textContent = t.p3Step2Pill;
       document.getElementById('p3Step3Pill').textContent = t.p3Step3Pill;
@@ -5447,7 +5975,6 @@
       document.getElementById('flt8Plus').textContent = t.flt8Plus;
       document.getElementById('fltAc').textContent = t.fltAc;
       document.getElementById('fltNonAc').textContent = t.fltNonAc;
-
       document.getElementById('p3SidebarTitle').textContent = t.p3SidebarTitle;
       document.getElementById('p3LblSidePassenger').textContent = t.p3LblSidePassenger;
       document.getElementById('p3LblSideRoute').textContent = t.p3LblSideRoute;
@@ -5459,7 +5986,6 @@
       document.getElementById('btnP3EditInfo').textContent = t.btnP3EditInfo;
       document.getElementById('p3SidebarNote').textContent = t.p3SidebarNote;
 
-      // Page 4
       document.getElementById('p4Step1Pill').textContent = t.p4Step1Pill;
       document.getElementById('p4Step2Pill').textContent = t.p4Step2Pill;
       document.getElementById('p4Step3Pill').textContent = t.p4Step3Pill;
@@ -5492,52 +6018,47 @@
       document.getElementById('btnBackToFleetBottom').textContent = t.btnBackToFleetBottom;
       document.getElementById('btnContinueBookingBottom').textContent = t.btnContinueBookingBottom;
 
-      // Modals
       document.getElementById('profModalTitle').textContent = t.profModalTitle;
       document.getElementById('lblProfName').textContent = t.lblName;
-      document.getElementById('profUserName').placeholder = t.phName;
       document.getElementById('lblProfPhone').textContent = t.lblPhone;
-      document.getElementById('profUserPhone').placeholder = t.phPhone;
       document.getElementById('btnSaveProf').textContent = t.btnSaveProf;
       document.getElementById('logoutBtn').textContent = t.btnLogout;
-
       document.getElementById('sumModalTitle').textContent = t.sumModalTitle;
       document.getElementById('sumModalSub').textContent = t.sumModalSub;
       document.getElementById('whatsappLink').textContent = t.btnWhatsapp;
       document.getElementById('btnEditDetails').textContent = t.btnEditDetails;
 
+      document.getElementById('navSwitchBtn').textContent = currentPage === 'page1' ? t.bookRide : t.backHome;
+      syncUIWithUser();
       renderHomePopularVehicles();
-      renderStopsList();
       renderCarCards();
+      renderStopsList();
       renderVehicleDetailsPage(selectedCar);
       syncBookingInfo();
       recalculateTripMetrics();
     }
 
     function showPage(pageId) {
+      document.querySelectorAll('.page-view').forEach(view => view.classList.remove('active-page'));
+      const target = document.getElementById(pageId);
+      if (target) target.classList.add('active-page');
       currentPage = pageId;
-      document.querySelectorAll('.page-view').forEach(page => {
-        page.classList.remove('active-page');
-      });
-      document.getElementById(pageId).classList.add('active-page');
 
       const t = translations[currentLang];
-      const navBtn = document.getElementById('navSwitchBtn');
-      const midLoginCard = document.getElementById('middleLoginCard');
-      const savedUser = getSavedUser();
+      document.getElementById('navSwitchBtn').textContent = pageId === 'page1' ? t.bookRide : t.backHome;
+      document.getElementById('drawerBookCta').textContent = pageId === 'page1' ? t.bookRide : t.backHome;
 
       if (pageId === 'page1') {
-        navBtn.textContent = t.bookRide;
-        if (midLoginCard && !savedUser) {
-          midLoginCard.style.display = 'block';
-        }
-      } else {
-        navBtn.textContent = t.backHome;
-        if (pageId === 'page3') {
-          renderCarCards();
-        } else if (pageId === 'page4') {
-          renderVehicleDetailsPage(selectedCar);
-        }
+        renderHomePopularVehicles();
+      } else if (pageId === 'page2') {
+        renderStopsList();
+        updateGoogleMapsLinks();
+        recalculateTripMetrics();
+      } else if (pageId === 'page3') {
+        renderCarCards();
+        syncBookingInfo();
+      } else if (pageId === 'page4') {
+        renderVehicleDetailsPage(selectedCar);
         syncBookingInfo();
       }
 
@@ -5545,218 +6066,178 @@
     }
 
     function handleHeaderNav() {
-      if (currentPage === 'page1') {
-        showPage('page2');
+      showPage(currentPage === 'page1' ? 'page2' : 'page1');
+    }
+
+    function renderHomePopularVehicles() {
+      const grid = document.getElementById('homeFleetGrid');
+      const t = translations[currentLang];
+      const featuredIds = ['ertiga', 'punch', 'hexa', 'traveller13'];
+      const featuredCars = featuredIds
+        .map(id => fleetData.find(car => car.id === id))
+        .filter(Boolean);
+
+      grid.innerHTML = '';
+      featuredCars.forEach(car => {
+        const card = document.createElement('div');
+        card.className = 'home-car-card';
+        card.onclick = () => openVehicleDetailsPage(car.id);
+        card.innerHTML = `
+          <div>
+            <div class="home-car-img">
+              <img src="${car.cardPhoto}" alt="${escapeAttr(car.name[currentLang])}" />
+            </div>
+            <div class="home-car-top">
+              <span class="home-car-tag">${car.category[currentLang]}</span>
+              <span class="home-car-seats">${car.seats[currentLang]} • ${car.ac[currentLang]}</span>
+            </div>
+            <div class="home-car-title">${car.name[currentLang]}</div>
+            <div class="home-car-sub">${car.luggage[currentLang]} • ${car.availability[currentLang]}</div>
+          </div>
+          <div class="home-car-footer">
+            <span class="home-car-price">${car.rate[currentLang]}</span>
+            <span class="home-car-link">${t.homeCardInspect}</span>
+          </div>
+        `;
+        const imgEl = card.querySelector('img');
+        applyImageFallback(imgEl, car.name[currentLang]);
+        grid.appendChild(card);
+      });
+    }
+
+    function validateField(fieldId) {
+      const t = translations[currentLang];
+      const el = document.getElementById(fieldId);
+      const errEl = document.getElementById('err' + fieldId.charAt(0).toUpperCase() + fieldId.slice(1));
+      if (!el || !errEl) return true;
+
+      let message = '';
+      const val = (el.value || '').trim();
+
+      if (fieldId === 'tripType' && !val) {
+        message = t.errRequired;
+      } else if (fieldId === 'pickupDate') {
+        const today = getTodayISO();
+        if (!val) message = t.errRequired;
+        else if (val < today) message = t.errInvalidDate;
+      } else if (fieldId === 'pickupTime' && !val) {
+        message = t.errRequired;
+      } else if (fieldId === 'pickupLocation' && !val) {
+        message = t.errLocationRequired;
+      } else if (fieldId === 'dropLocation' && !val) {
+        message = t.errLocationRequired;
+      } else if (fieldId === 'custName' && !val) {
+        message = t.errRequired;
+      } else if (fieldId === 'custPhone') {
+        const digits = val.replace(/\D/g, '');
+        if (!val) message = t.errRequired;
+        else if (digits.length < 10) message = t.errInvalidPhone;
+      } else if (fieldId === 'passengerCount') {
+        const num = parseInt(val, 10);
+        if (!val || Number.isNaN(num) || num < 1) message = t.errInvalidPassengers;
+      }
+
+      if (message) {
+        el.classList.add('input-error');
+        errEl.textContent = message;
+        errEl.classList.add('visible');
+        return false;
       } else {
-        showPage('page1');
+        el.classList.remove('input-error');
+        errEl.textContent = '';
+        errEl.classList.remove('visible');
+        return true;
       }
     }
 
-    function goToPage3() {
-      if (!validateAllPage2Fields()) {
+    function validatePage2Form() {
+      const fields = ['tripType', 'pickupDate', 'pickupTime', 'pickupLocation', 'dropLocation', 'custName', 'custPhone', 'passengerCount'];
+      let firstInvalid = null;
+      fields.forEach(id => {
+        const ok = validateField(id);
+        if (!ok && !firstInvalid) firstInvalid = document.getElementById(id);
+      });
+      if (firstInvalid) {
+        firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        firstInvalid.focus();
+        return false;
+      }
+      return true;
+    }
+
+    function handlePage2Submit(event) {
+      event.preventDefault();
+      if (!validatePage2Form()) {
         showToast(translations[currentLang].fillPage2Toast);
         return;
       }
-      renderCarCards();
+      syncBookingInfo();
+      recalculateTripMetrics();
+      showPage('page3');
+    }
+
+    function goToPage3() {
+      if (!validatePage2Form()) {
+        showToast(translations[currentLang].fillPage2Toast);
+        return;
+      }
       syncBookingInfo();
       showPage('page3');
     }
 
     function goToPage4() {
-      if (!validateAllPage2Fields()) {
+      if (!validatePage2Form()) {
         showToast(translations[currentLang].fillPage2Toast);
         return;
       }
       openVehicleDetailsPage(selectedCar.id);
     }
 
-    function handlePage2Submit(event) {
-      event.preventDefault();
-      if (!validateAllPage2Fields()) {
-        showToast(translations[currentLang].fillPage2Toast);
-        return;
-      }
-      renderCarCards();
-      syncBookingInfo();
-      showPage('page3');
-    }
-
-    function syncUIWithUser() {
-      const savedUser = getSavedUser();
-      const t = translations[currentLang];
-      const headerProfileText = document.getElementById('headerProfileText');
-      const midLoginCard = document.getElementById('middleLoginCard');
-      const custNameInput = document.getElementById('custName');
-      const custPhoneInput = document.getElementById('custPhone');
-
-      if (savedUser && savedUser.name) {
-        headerProfileText.textContent = savedUser.name.split(' ')[0];
-        if (midLoginCard) midLoginCard.style.display = 'none';
-        if (custNameInput && !custNameInput.value) custNameInput.value = savedUser.name;
-        if (custPhoneInput && !custPhoneInput.value) custPhoneInput.value = savedUser.phone || '';
-        document.getElementById('profUserName').value = savedUser.name;
-        document.getElementById('profUserPhone').value = savedUser.phone || '';
-      } else {
-        headerProfileText.textContent = t.profileDefault;
-        if (midLoginCard && currentPage === 'page1') midLoginCard.style.display = 'block';
-      }
-      syncBookingInfo();
-    }
-
-    function handleMiddleLogin(event) {
-      event.preventDefault();
-      const name = document.getElementById('midUserName').value.trim();
-      const phone = document.getElementById('midUserPhone').value.trim();
-      if (!name || !phone) return;
-      localStorage.setItem('travelUser', JSON.stringify({ name, phone }));
-      syncUIWithUser();
-      showToast(translations[currentLang].welcomeToast(name.split(' ')[0]));
-    }
-
-    function openProfileModal() {
-      const savedUser = getSavedUser();
-      const t = translations[currentLang];
-      if (savedUser) {
-        document.getElementById('profUserName').value = savedUser.name || '';
-        document.getElementById('profUserPhone').value = savedUser.phone || '';
-        document.getElementById('logoutBtn').style.display = 'block';
-      } else {
-        document.getElementById('profUserName').value = '';
-        document.getElementById('profUserPhone').value = '';
-        document.getElementById('logoutBtn').style.display = 'none';
-      }
-      document.getElementById('lblProfName').textContent = t.lblName;
-      document.getElementById('lblProfPhone').textContent = t.lblPhone;
-      document.getElementById('btnSaveProf').textContent = t.btnSaveProf;
-      document.getElementById('logoutBtn').textContent = t.btnLogout;
-      document.getElementById('profileModal').classList.add('active');
-    }
-
-    function updateProfile(event) {
-      event.preventDefault();
-      const name = document.getElementById('profUserName').value.trim();
-      const phone = document.getElementById('profUserPhone').value.trim();
-      if (!name || !phone) return;
-      localStorage.setItem('travelUser', JSON.stringify({ name, phone }));
-      document.getElementById('custName').value = name;
-      document.getElementById('custPhone').value = phone;
-      closeModal('profileModal');
-      syncUIWithUser();
-      showToast(translations[currentLang].profUpdatedToast);
-    }
-
-    function logoutUser() {
-      localStorage.removeItem('travelUser');
-      closeModal('profileModal');
-      syncUIWithUser();
-    }
-
-    function openPolicyModal(type) {
-      const t = translations[currentLang];
-      const policy = t.policies[type] || t.policies.booking;
-      document.getElementById('policyModalTitle').textContent = policy.title;
-      const listEl = document.getElementById('policyModalList');
-      listEl.innerHTML = '';
-      policy.items.forEach(item => {
-        const li = document.createElement('li');
-        li.textContent = item;
-        listEl.appendChild(li);
-      });
-      document.getElementById('btnClosePolicy').textContent = t.btnClosePolicy;
-      document.getElementById('policyModal').classList.add('active');
-    }
-
     function renderCarCards() {
       const grid = document.getElementById('carGrid');
-      if (!grid) return;
-      grid.innerHTML = '';
       const t = translations[currentLang];
-      const filteredCars = getFilteredVehicles();
+      const filtered = getFilteredVehicles();
 
-      document.getElementById('fleetCountBadge').textContent = t.fleetCountLabel(filteredCars.length);
+      document.getElementById('fleetCountBadge').textContent = t.fleetCountLabel(filtered.length);
+      grid.innerHTML = '';
 
-      filteredCars.forEach(car => {
+      filtered.forEach(car => {
         const isSelected = selectedCar && selectedCar.id === car.id;
         const card = document.createElement('div');
-        card.className = `car-card ${isSelected ? 'selected' : ''}`;
-
-        const topSection = document.createElement('div');
-
-        const photoFrame = document.createElement('div');
-        photoFrame.className = 'car-photo-frame';
-        const imgEl = document.createElement('img');
-        imgEl.src = car.cardPhoto;
-        imgEl.alt = car.name[currentLang];
-        imgEl.loading = 'lazy';
-        applyImageFallback(imgEl, `${car.name[currentLang]} Front View`);
-        photoFrame.appendChild(imgEl);
-
-        if (isSelected) {
-          const ribbon = document.createElement('span');
-          ribbon.className = 'car-selected-ribbon';
-          ribbon.textContent = `✓ ${t.selectedRibbon}`;
-          photoFrame.appendChild(ribbon);
-        }
-
-        const topRow = document.createElement('div');
-        topRow.className = 'car-card-top';
-        topRow.style.marginTop = '12px';
-        topRow.innerHTML = `
-          <span class="car-tag">${escapeHtml(car.category[currentLang])}</span>
-          <span class="car-rate-pill">${escapeHtml(car.rate[currentLang])}</span>
+        card.className = `car-card${isSelected ? ' selected' : ''}`;
+        card.innerHTML = `
+          <div>
+            <div class="car-photo-frame">
+              <img src="${car.cardPhoto}" alt="${escapeAttr(car.name[currentLang])}" />
+              ${isSelected ? `<span class="car-selected-ribbon">${t.selectedRibbon}</span>` : ''}
+            </div>
+            <div class="car-card-top" style="margin-top: 12px;">
+              <span class="car-tag">${car.category[currentLang]}</span>
+              <span class="car-rate-pill">${car.rate[currentLang]}</span>
+            </div>
+            <h3>${car.name[currentLang]}</h3>
+            <div class="car-specs-list">
+              <div class="car-spec-item">💺 <span>${car.seats[currentLang]}</span></div>
+              <div class="car-spec-item">❄️ <span>${car.ac[currentLang]}</span></div>
+              <div class="car-spec-item">🧳 <span>${car.luggage[currentLang]}</span></div>
+              <div class="car-spec-item">🛣️ <span>${car.availability[currentLang]}</span></div>
+            </div>
+          </div>
+          <div class="car-card-actions">
+            <button type="button" class="btn-view-details" onclick="openVehicleDetailsPage('${car.id}', event)">${t.viewDetailsBtn}</button>
+            <button type="button" class="btn-select-car${isSelected ? ' is-selected' : ''}" onclick="selectVehicleForTrip('${car.id}', event)">${isSelected ? t.selectedVehicleBtn : t.selectVehicleBtn}</button>
+          </div>
         `;
-
-        const titleEl = document.createElement('h3');
-        titleEl.textContent = car.name[currentLang];
-
-        const specsBox = document.createElement('div');
-        specsBox.className = 'car-specs-list';
-        specsBox.innerHTML = `
-          <div class="car-spec-item">👥 <span>${escapeHtml(car.seats[currentLang])}</span></div>
-          <div class="car-spec-item">❄️ <span>${escapeHtml(car.ac[currentLang])}</span></div>
-          <div class="car-spec-item">🧳 <span>${escapeHtml(car.luggage[currentLang])}</span></div>
-          <div class="car-spec-item">🗺️ <span>${escapeHtml(car.availability[currentLang])}</span></div>
-        `;
-
-        topSection.appendChild(photoFrame);
-        topSection.appendChild(topRow);
-        topSection.appendChild(titleEl);
-        topSection.appendChild(specsBox);
-
-        const actionsRow = document.createElement('div');
-        actionsRow.className = 'car-card-actions';
-
-        const detailsBtn = document.createElement('button');
-        detailsBtn.type = 'button';
-        detailsBtn.className = 'btn-view-details';
-        detailsBtn.textContent = t.viewDetailsBtn;
-        detailsBtn.onclick = (e) => {
-          e.stopPropagation();
-          openVehicleDetailsPage(car.id);
-        };
-
-        const selectBtn = document.createElement('button');
-        selectBtn.type = 'button';
-        selectBtn.className = `btn-select-car ${isSelected ? 'is-selected' : ''}`;
-        selectBtn.textContent = isSelected ? t.selectedVehicleBtn : t.selectVehicleBtn;
-        selectBtn.onclick = (e) => {
-          selectVehicleForTrip(car.id, e);
-        };
-
-        actionsRow.appendChild(detailsBtn);
-        actionsRow.appendChild(selectBtn);
-
-        card.appendChild(topSection);
-        card.appendChild(actionsRow);
+        const imgEl = card.querySelector('img');
+        applyImageFallback(imgEl, car.name[currentLang]);
         grid.appendChild(card);
       });
     }
 
-    function openVehicleDetailsPage(carId) {
+    function openVehicleDetailsPage(carId, event) {
+      if (event) event.stopPropagation();
       const found = fleetData.find(item => item.id === carId);
-      if (found) {
-        selectedCar = found;
-      }
+      if (found) selectedCar = found;
       activeGalleryAngle = 'front';
       renderVehicleDetailsPage(selectedCar);
       syncBookingInfo();
@@ -5772,57 +6253,41 @@
       document.getElementById('p4InfoBestFor').textContent = car.bestFor[currentLang];
       document.getElementById('p4InfoRateBadge').textContent = car.rate[currentLang];
 
+      const infoItems = [
+        { label: t.infoCarName, value: car.name[currentLang] },
+        { label: t.infoCategory, value: car.category[currentLang] },
+        { label: t.infoSeats, value: car.seats[currentLang] },
+        { label: t.infoAc, value: car.ac[currentLang] },
+        { label: t.infoLuggage, value: car.luggage[currentLang] },
+        { label: t.infoRate, value: car.rate[currentLang] },
+        { label: t.infoAvailability, value: car.availability[currentLang] }
+      ];
+
       const infoGrid = document.getElementById('p4InfoGrid');
-      infoGrid.innerHTML = `
-        <div class="spec-card">
-          <div class="spec-card-label">${escapeHtml(t.infoCarName)}</div>
-          <div class="spec-card-value">${escapeHtml(car.name[currentLang])}</div>
-        </div>
-        <div class="spec-card">
-          <div class="spec-card-label">${escapeHtml(t.infoSeats)}</div>
-          <div class="spec-card-value">${escapeHtml(car.seats[currentLang])}</div>
-        </div>
-        <div class="spec-card">
-          <div class="spec-card-label">${escapeHtml(t.infoAc)}</div>
-          <div class="spec-card-value">${escapeHtml(car.ac[currentLang])}</div>
-        </div>
-        <div class="spec-card">
-          <div class="spec-card-label">${escapeHtml(t.infoLuggage)}</div>
-          <div class="spec-card-value">${escapeHtml(car.luggage[currentLang])}</div>
-        </div>
-        <div class="spec-card">
-          <div class="spec-card-label">${escapeHtml(t.infoCategory)}</div>
-          <div class="spec-card-value">${escapeHtml(car.category[currentLang])}</div>
-        </div>
-        <div class="spec-card">
-          <div class="spec-card-label">${escapeHtml(t.infoRate)}</div>
-          <div class="spec-card-value">${escapeHtml(car.rate[currentLang])}</div>
-        </div>
-        <div class="spec-card">
-          <div class="spec-card-label">${escapeHtml(t.infoAvailability)}</div>
-          <div class="spec-card-value">${escapeHtml(car.availability[currentLang])}</div>
-        </div>
-      `;
+      infoGrid.innerHTML = '';
+      infoItems.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'spec-card';
+        div.innerHTML = `<div class="spec-card-label">${item.label}</div><div class="spec-card-value">${item.value}</div>`;
+        infoGrid.appendChild(div);
+      });
+
+      const specItems = [
+        { label: t.specFuel, value: car.fuel[currentLang] },
+        { label: t.specDrive, value: car.drive[currentLang] },
+        { label: t.specMaxPassengers, value: car.seats[currentLang] },
+        { label: t.specCabinComfort, value: car.cabinComfort[currentLang] },
+        { label: t.specIdealUse, value: car.bestFor[currentLang] }
+      ];
 
       const specsGrid = document.getElementById('p4SpecsGrid');
-      specsGrid.innerHTML = `
-        <div class="spec-card">
-          <div class="spec-card-label">${escapeHtml(t.specFuel)}</div>
-          <div class="spec-card-value">${escapeHtml(car.fuel[currentLang])}</div>
-        </div>
-        <div class="spec-card">
-          <div class="spec-card-label">${escapeHtml(t.specDrive)}</div>
-          <div class="spec-card-value">${escapeHtml(car.drive[currentLang])}</div>
-        </div>
-        <div class="spec-card">
-          <div class="spec-card-label">${escapeHtml(t.specMaxPassengers)}</div>
-          <div class="spec-card-value">${escapeHtml(car.seats[currentLang])}</div>
-        </div>
-        <div class="spec-card">
-          <div class="spec-card-label">${escapeHtml(t.specCabinComfort)}</div>
-          <div class="spec-card-value">${escapeHtml(car.cabinComfort[currentLang])}</div>
-        </div>
-      `;
+      specsGrid.innerHTML = '';
+      specItems.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'spec-card';
+        div.innerHTML = `<div class="spec-card-label">${item.label}</div><div class="spec-card-value">${item.value}</div>`;
+        specsGrid.appendChild(div);
+      });
 
       const facWrap = document.getElementById('p4FacilitiesWrap');
       facWrap.innerHTML = '';
@@ -5833,98 +6298,74 @@
         facWrap.appendChild(chip);
       });
 
-      renderVehicleGallery(car);
+      renderGalleryForCar(car, false);
     }
 
-    function getVehicleAngleImageSrc(car, angleKey) {
-      if (car && car.gallery && car.gallery[angleKey]) {
-        return car.gallery[angleKey];
-      }
-      return car ? car.cardPhoto : '';
-    }
-
-    function renderVehicleGallery(car) {
+    function renderGalleryForCar(car, animate = true) {
       const t = translations[currentLang];
-      const angleMeta = t.angles[activeGalleryAngle] || t.angles.front;
-      const activeSrc = getVehicleAngleImageSrc(car, activeGalleryAngle);
-      const fallbackText = `${car.name[currentLang]} • ${angleMeta.label}`;
+      const angleKey = galleryAngleKeys.includes(activeGalleryAngle) ? activeGalleryAngle : 'front';
+      const angleMeta = t.angles[angleKey];
+      const photoUrl = car.gallery[angleKey] || car.cardPhoto;
+      const altText = `${car.name[currentLang]} — ${angleMeta.label}`;
 
       const activeImg = document.getElementById('galleryActiveImg');
-      activeImg.classList.add('is-fading');
-      setTimeout(() => {
-        activeImg.alt = `${car.name[currentLang]} — ${angleMeta.label}`;
-        applyImageFallback(activeImg, fallbackText);
-        activeImg.src = activeSrc;
-        activeImg.onload = () => {
+      if (animate) {
+        activeImg.classList.add('is-fading');
+        setTimeout(() => {
+          activeImg.src = photoUrl;
+          activeImg.alt = altText;
+          applyImageFallback(activeImg, altText);
           activeImg.classList.remove('is-fading');
-        };
+        }, 140);
+      } else {
+        activeImg.src = photoUrl;
+        activeImg.alt = altText;
+        applyImageFallback(activeImg, altText);
         activeImg.classList.remove('is-fading');
-      }, 90);
+      }
 
       document.getElementById('galleryActiveAngle').textContent = angleMeta.label;
       document.getElementById('galleryActiveTitle').textContent = `${car.name[currentLang]} — ${angleMeta.label}`;
       document.getElementById('galleryActiveDesc').textContent = angleMeta.desc;
 
-      if (document.getElementById('galleryLightbox').classList.contains('active')) {
-        syncLightboxView(car);
-      }
-
       const thumbsGrid = document.getElementById('galleryThumbsGrid');
       thumbsGrid.innerHTML = '';
 
-      galleryAngleKeys.forEach(angleKey => {
-        const meta = t.angles[angleKey];
-        const thumbSrc = getVehicleAngleImageSrc(car, angleKey);
+      galleryAngleKeys.forEach(key => {
+        const meta = t.angles[key];
+        const thumbUrl = car.gallery[key] || car.cardPhoto;
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = `gallery-thumb-btn ${angleKey === activeGalleryAngle ? 'active' : ''}`;
+        btn.className = `gallery-thumb-btn${key === angleKey ? ' active' : ''}`;
         btn.onclick = () => {
-          activeGalleryAngle = angleKey;
-          renderVehicleGallery(car);
+          activeGalleryAngle = key;
+          renderGalleryForCar(car, true);
+          syncLightboxIfOpen();
         };
-
-        const thumbFrame = document.createElement('div');
-        thumbFrame.className = 'gallery-thumb-img';
-        const thumbImg = document.createElement('img');
-        thumbImg.src = thumbSrc;
-        thumbImg.alt = `${car.name[currentLang]} — ${meta.label}`;
-        thumbImg.loading = 'lazy';
-        applyImageFallback(thumbImg, `${car.name[currentLang]} • ${meta.label}`);
-        thumbFrame.appendChild(thumbImg);
-
-        const labelEl = document.createElement('span');
-        labelEl.className = 'gallery-thumb-label';
-        labelEl.textContent = meta.label;
-
-        btn.appendChild(thumbFrame);
-        btn.appendChild(labelEl);
+        btn.innerHTML = `
+          <div class="gallery-thumb-img">
+            <img src="${thumbUrl}" alt="${escapeAttr(car.name[currentLang])} ${escapeAttr(meta.label)}" />
+          </div>
+          <span class="gallery-thumb-label">${meta.label}</span>
+        `;
+        const thumbImg = btn.querySelector('img');
+        applyImageFallback(thumbImg, `${car.name[currentLang]} ${meta.label}`);
         thumbsGrid.appendChild(btn);
       });
+
+      syncLightboxIfOpen();
     }
 
     function stepGalleryAngle(delta) {
       const idx = galleryAngleKeys.indexOf(activeGalleryAngle);
-      const nextIdx = (idx + delta + galleryAngleKeys.length) % galleryAngleKeys.length;
+      const safeIdx = idx === -1 ? 0 : idx;
+      const nextIdx = (safeIdx + delta + galleryAngleKeys.length) % galleryAngleKeys.length;
       activeGalleryAngle = galleryAngleKeys[nextIdx];
-      renderVehicleGallery(selectedCar);
-    }
-
-    function syncLightboxView(car) {
-      if (!car) return;
-      const t = translations[currentLang];
-      const idx = galleryAngleKeys.indexOf(activeGalleryAngle);
-      const safeIdx = idx >= 0 ? idx : 0;
-      const angleMeta = t.angles[activeGalleryAngle] || t.angles.front;
-      const lbImg = document.getElementById('lightboxImg');
-      lbImg.alt = `${car.name[currentLang]} — ${angleMeta.label}`;
-      applyImageFallback(lbImg, `${car.name[currentLang]} • ${angleMeta.label}`);
-      lbImg.src = getVehicleAngleImageSrc(car, activeGalleryAngle);
-      document.getElementById('lightboxCaption').textContent = `${car.name[currentLang]} — ${angleMeta.label}`;
-      document.getElementById('lightboxCounter').textContent = `${safeIdx + 1} / ${galleryAngleKeys.length}`;
+      renderGalleryForCar(selectedCar, true);
     }
 
     function openFullscreenGallery() {
-      syncLightboxView(selectedCar);
+      syncLightboxIfOpen();
       document.getElementById('galleryLightbox').classList.add('active');
     }
 
@@ -5938,47 +6379,62 @@
       }
     }
 
+    function syncLightboxIfOpen() {
+      const t = translations[currentLang];
+      const idx = galleryAngleKeys.indexOf(activeGalleryAngle);
+      const safeIdx = idx === -1 ? 0 : idx;
+      const angleKey = galleryAngleKeys[safeIdx];
+      const meta = t.angles[angleKey];
+      const photoUrl = selectedCar.gallery[angleKey] || selectedCar.cardPhoto;
+      const caption = `${selectedCar.name[currentLang]} — ${meta.label}`;
+
+      const lbImg = document.getElementById('lightboxImg');
+      lbImg.src = photoUrl;
+      lbImg.alt = caption;
+      applyImageFallback(lbImg, caption);
+      document.getElementById('lightboxCaption').textContent = caption;
+      document.getElementById('lightboxCounter').textContent = `${safeIdx + 1} / ${galleryAngleKeys.length}`;
+    }
+
     function syncBookingInfo() {
       const t = translations[currentLang];
-      const savedUser = getSavedUser();
-      const passengerName = (document.getElementById('custName').value || (savedUser && savedUser.name) || '—').trim();
-      const passengerPhone = (document.getElementById('custPhone').value || (savedUser && savedUser.phone) || '—').trim();
-      const pickup = (document.getElementById('pickupLocation').value || pickupLocationData.name || '').trim();
-      const drop = (document.getElementById('dropLocation').value || dropLocationData.name || '').trim();
-      const date = document.getElementById('pickupDate').value || '—';
-      const time = document.getElementById('pickupTime').value || '—';
+      const name = document.getElementById('custName').value.trim() || '—';
+      const phone = document.getElementById('custPhone').value.trim() || '—';
+      const tripTypeVal = document.getElementById('tripType').value;
+      const tripTypeMap = {
+        'One-Way Drop': t.optOneWay,
+        'Round Trip': t.optRoundTrip,
+        'Local': t.optLocal,
+        'Outstation Tourist Package': t.optTour
+      };
+      const tripTypeLabel = tripTypeMap[tripTypeVal] || tripTypeVal;
+
+      const pickup = (document.getElementById('pickupLocation').value || '').trim();
+      const drop = (document.getElementById('dropLocation').value || '').trim();
+      const stops = intermediateStops.filter(s => s.name && s.name.trim()).map(s => s.name.trim());
+      const routeParts = [pickup, ...stops, drop].filter(Boolean);
+      const routeText = routeParts.length >= 2 ? routeParts.join(' → ') : t.defaultRoute;
+
+      const dateVal = document.getElementById('pickupDate').value || '—';
+      const timeVal = document.getElementById('pickupTime').value || '—';
+      const scheduleText = `${dateVal} • ${timeVal}`;
       const passengers = document.getElementById('passengerCount').value || '4';
-      const tripTypeSelect = document.getElementById('tripType');
-      const tripTypeLabel = tripTypeSelect && tripTypeSelect.selectedOptions[0]
-        ? tripTypeSelect.selectedOptions[0].text
-        : 'One-Way';
 
-      const routeText = (pickup || drop) ? `${pickup || '—'} → ${drop || '—'}` : t.defaultRoute;
-      const scheduleText = `${date} • ${time}`;
-
-      if (selectedCar) {
-        const carNameText = selectedCar.name[currentLang];
-        const carSubText = `${selectedCar.seats[currentLang]} • ${selectedCar.ac[currentLang]} • ${selectedCar.luggage[currentLang]}`;
-        const carRateText = selectedCar.rate[currentLang];
-
-        document.getElementById('p3SidebarCarName').textContent = carNameText;
-        document.getElementById('p3SidebarCarSub').textContent = carSubText;
-        document.getElementById('p3SidebarCarRate').textContent = carRateText;
-        document.getElementById('p3SidebarSelectedVehicle').textContent = carNameText;
-
-        document.getElementById('p4SideCarName').textContent = carNameText;
-        document.getElementById('p4SideCarSub').textContent = `${selectedCar.category[currentLang]} • ${selectedCar.seats[currentLang]} • ${selectedCar.ac[currentLang]}`;
-        document.getElementById('p4SideCarRate').textContent = carRateText;
-      }
-
-      document.getElementById('p3SidebarPassenger').textContent = passengerName || '—';
+      document.getElementById('p3SidebarCarName').textContent = selectedCar.name[currentLang];
+      document.getElementById('p3SidebarCarSub').textContent = `${selectedCar.seats[currentLang]} • ${selectedCar.ac[currentLang]} • ${selectedCar.luggage[currentLang]}`;
+      document.getElementById('p3SidebarCarRate').textContent = selectedCar.rate[currentLang];
+      document.getElementById('p3SidebarPassenger').textContent = name;
       document.getElementById('p3SidebarRoute').textContent = routeText;
       document.getElementById('p3SidebarDistance').textContent = computedDistanceLabel;
       document.getElementById('p3SidebarDuration').textContent = computedDurationLabel;
       document.getElementById('p3SidebarSchedule').textContent = scheduleText;
+      document.getElementById('p3SidebarSelectedVehicle').textContent = selectedCar.name[currentLang];
 
-      document.getElementById('p4SidePassenger').textContent = passengerName || '—';
-      document.getElementById('p4SidePhone').textContent = passengerPhone || '—';
+      document.getElementById('p4SideCarName').textContent = selectedCar.name[currentLang];
+      document.getElementById('p4SideCarSub').textContent = `${selectedCar.seats[currentLang]} • ${selectedCar.ac[currentLang]} • ${selectedCar.luggage[currentLang]}`;
+      document.getElementById('p4SideCarRate').textContent = selectedCar.rate[currentLang];
+      document.getElementById('p4SidePassenger').textContent = name;
+      document.getElementById('p4SidePhone').textContent = phone;
       document.getElementById('p4SideTripType').textContent = tripTypeLabel;
       document.getElementById('p4SideRoute').textContent = routeText;
       document.getElementById('p4SideDistance').textContent = computedDistanceLabel;
@@ -5987,81 +6443,147 @@
       document.getElementById('p4SidePassengers').textContent = passengers;
     }
 
-    function confirmBooking() {
+    function handleMiddleLogin(event) {
+      event.preventDefault();
+      const name = document.getElementById('midUserName').value.trim();
+      const phone = document.getElementById('midUserPhone').value.trim();
+      if (!name || !phone) return;
+      localStorage.setItem('travelUser', JSON.stringify({ name, phone }));
+      syncUIWithUser();
+      showToast(translations[currentLang].welcomeToast(name.split(' ')[0]));
+    }
+
+    function openProfileModal() {
+      const user = getSavedUser();
+      document.getElementById('profUserName').value = user ? user.name : '';
+      document.getElementById('profUserPhone').value = user ? user.phone : '';
+      document.getElementById('logoutBtn').style.display = user ? 'block' : 'none';
+      document.getElementById('profileModal').classList.add('active');
+    }
+
+    function updateProfile(event) {
+      event.preventDefault();
+      const name = document.getElementById('profUserName').value.trim();
+      const phone = document.getElementById('profUserPhone').value.trim();
+      if (!name || !phone) return;
+      localStorage.setItem('travelUser', JSON.stringify({ name, phone }));
+      syncUIWithUser();
+      closeModal('profileModal');
+      showToast(translations[currentLang].profUpdatedToast);
+    }
+
+    function logoutUser() {
+      localStorage.removeItem('travelUser');
+      syncUIWithUser();
+      closeModal('profileModal');
+    }
+
+    function syncUIWithUser() {
+      const user = getSavedUser();
       const t = translations[currentLang];
-      const savedUser = getSavedUser();
-      const name = document.getElementById('custName').value.trim() || (savedUser && savedUser.name) || '—';
-      const phone = document.getElementById('custPhone').value.trim() || (savedUser && savedUser.phone) || '—';
-      const tripTypeSelect = document.getElementById('tripType');
-      const tripTypeLabel = tripTypeSelect && tripTypeSelect.selectedOptions[0]
-        ? tripTypeSelect.selectedOptions[0].text
-        : 'One-Way';
-      const date = document.getElementById('pickupDate').value || '—';
-      const time = document.getElementById('pickupTime').value || '—';
-      const pickup = document.getElementById('pickupLocation').value.trim() || '—';
-      const drop = document.getElementById('dropLocation').value.trim() || '—';
-      const validStops = intermediateStops.filter(s => s.name && s.name.trim());
-      const stopsLabel = validStops.length ? validStops.map(s => s.name).join(' → ') : t.noneText;
-      const passengers = document.getElementById('passengerCount').value || '4';
-      const landmark = document.getElementById('pickupLandmark').value.trim() || t.noneText;
-      const notes = document.getElementById('tripNotes').value.trim() || t.noneText;
-
-      const carName = selectedCar.name[currentLang];
-      const carRate = selectedCar.rate[currentLang];
-
-      document.getElementById('summaryContent').innerHTML = `
-        <div><strong>${escapeHtml(t.rowPassenger)}:</strong> ${escapeHtml(name)} (${escapeHtml(phone)})</div>
-        <div><strong>${escapeHtml(t.rowVehicle)}:</strong> ${escapeHtml(carName)} (${escapeHtml(carRate)})</div>
-        <div><strong>${escapeHtml(t.rowTripType)}:</strong> ${escapeHtml(tripTypeLabel)}</div>
-        <div><strong>${escapeHtml(t.rowRoute)}:</strong> ${escapeHtml(pickup)} → ${escapeHtml(drop)}</div>
-        <div><strong>${escapeHtml(t.rowStops)}:</strong> ${escapeHtml(stopsLabel)}</div>
-        <div><strong>${escapeHtml(t.rowDistance)}:</strong> ${escapeHtml(computedDistanceLabel)}</div>
-        <div><strong>${escapeHtml(t.rowDuration)}:</strong> ${escapeHtml(computedDurationLabel)}</div>
-        <div><strong>${escapeHtml(t.rowDateTime)}:</strong> ${escapeHtml(date)} | ${escapeHtml(time)}</div>
-        <div><strong>${escapeHtml(t.rowPassengers)}:</strong> ${escapeHtml(passengers)}</div>
-        <div><strong>${escapeHtml(t.rowLandmark)}:</strong> ${escapeHtml(landmark)}</div>
-        <div><strong>${escapeHtml(t.rowNotes)}:</strong> ${escapeHtml(notes)}</div>
-      `;
-
-      const message =
-        `Hello Sateri Travels, I want to book a ride:\n` +
-        `• Passenger: ${name} (${phone})\n` +
-        `• Vehicle: ${carName} (${carRate})\n` +
-        `• Trip Type: ${tripTypeLabel}\n` +
-        `• Route: ${pickup} -> ${drop}\n` +
-        `• Stops: ${stopsLabel}\n` +
-        `• Estimated Distance: ${computedDistanceLabel}\n` +
-        `• Estimated Time: ${computedDurationLabel}\n` +
-        `• Date & Time: ${date} at ${time}\n` +
-        `• Passengers: ${passengers}\n` +
-        `• Pickup Landmark: ${landmark}\n` +
-        `• Notes: ${notes}`;
-
-      const whatsappNumber = '919876543210';
-      document.getElementById('whatsappLink').href =
-        `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
-
-      document.getElementById('summaryOverlay').classList.add('active');
-    }
-
-    function closeModal(modalId) {
-      document.getElementById(modalId).classList.remove('active');
-    }
-
-    function closeModalOnOutside(event, modalId) {
-      if (event.target.id === modalId) {
-        closeModal(modalId);
+      const headerProfileText = document.getElementById('headerProfileText');
+      if (user && user.name) {
+        headerProfileText.textContent = user.name.split(' ')[0];
+        document.getElementById('drawerProfileBtn').textContent = `👤 ${user.name.split(' ')[0]}`;
+        if (!document.getElementById('custName').value) document.getElementById('custName').value = user.name;
+        if (!document.getElementById('custPhone').value) document.getElementById('custPhone').value = user.phone;
+      } else {
+        headerProfileText.textContent = t.profileDefault;
+        document.getElementById('drawerProfileBtn').textContent = `👤 ${t.profileDefault}`;
       }
     }
 
-    function showToast(msg) {
+    function openPolicyModal(type) {
+      const policy = translations[currentLang].policies[type] || translations[currentLang].policies.booking;
+      document.getElementById('policyModalTitle').textContent = policy.title;
+      const list = document.getElementById('policyModalList');
+      list.innerHTML = '';
+      policy.items.forEach(item => {
+        const li = document.createElement('li');
+        li.textContent = item;
+        list.appendChild(li);
+      });
+      document.getElementById('policyModal').classList.add('active');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('active');
+    }
+
+    function closeModalOnOutside(event, id) {
+      if (event.target.id === id) closeModal(id);
+    }
+
+    function confirmBooking() {
+      if (!validatePage2Form()) {
+        showToast(translations[currentLang].fillPage2Toast);
+        showPage('page2');
+        return;
+      }
+
+      const t = translations[currentLang];
+      const name = document.getElementById('custName').value.trim();
+      const phone = document.getElementById('custPhone').value.trim();
+      const tripTypeVal = document.getElementById('tripType').value;
+      const tripTypeMap = {
+        'One-Way Drop': t.optOneWay,
+        'Round Trip': t.optRoundTrip,
+        'Local': t.optLocal,
+        'Outstation Tourist Package': t.optTour
+      };
+      const tripTypeLabel = tripTypeMap[tripTypeVal] || tripTypeVal;
+
+      const pickup = document.getElementById('pickupLocation').value.trim();
+      const drop = document.getElementById('dropLocation').value.trim();
+      const stops = intermediateStops.filter(s => s.name && s.name.trim()).map(s => s.name.trim());
+      const date = document.getElementById('pickupDate').value;
+      const time = document.getElementById('pickupTime').value;
+      const passengers = document.getElementById('passengerCount').value;
+      const landmark = document.getElementById('pickupLandmark').value.trim() || t.noneText;
+      const notes = document.getElementById('tripNotes').value.trim() || t.noneText;
+      const routeMapsUrl = document.getElementById('openFullRouteMapsLink').href;
+
+      document.getElementById('summaryContent').innerHTML = `
+        <strong>${t.rowPassenger}:</strong> ${escapeHtml(name)} (${escapeHtml(phone)})<br/>
+        <strong>${t.rowVehicle}:</strong> ${escapeHtml(selectedCar.name[currentLang])} (${escapeHtml(selectedCar.seats[currentLang])}, ${escapeHtml(selectedCar.ac[currentLang])}, ${escapeHtml(selectedCar.rate[currentLang])})<br/>
+        <strong>${t.rowTripType}:</strong> ${escapeHtml(tripTypeLabel)}<br/>
+        <strong>${t.rowRoute}:</strong> ${escapeHtml(pickup)} → ${escapeHtml(drop)}<br/>
+        <strong>${t.rowStops}:</strong> ${stops.length ? escapeHtml(stops.join(' → ')) : t.noneText}<br/>
+        <strong>${t.rowDistance}:</strong> ${escapeHtml(computedDistanceLabel)}<br/>
+        <strong>${t.rowDuration}:</strong> ${escapeHtml(computedDurationLabel)}<br/>
+        <strong>${t.rowDateTime}:</strong> ${escapeHtml(date)} • ${escapeHtml(time)}<br/>
+        <strong>${t.rowPassengers}:</strong> ${escapeHtml(passengers)}<br/>
+        <strong>${t.rowLandmark}:</strong> ${escapeHtml(landmark)}<br/>
+        <strong>${t.rowNotes}:</strong> ${escapeHtml(notes)}
+      `;
+
+      const waMessage =
+        `Hello Sateri Travels, I would like to book a trip:%0A` +
+        `• Passenger: ${encodeURIComponent(name)} (${encodeURIComponent(phone)})%0A` +
+        `• Vehicle: ${encodeURIComponent(selectedCar.name[currentLang])} (${encodeURIComponent(selectedCar.seats[currentLang])}, ${encodeURIComponent(selectedCar.rate[currentLang])})%0A` +
+        `• Trip Type: ${encodeURIComponent(tripTypeLabel)}%0A` +
+        `• Pickup: ${encodeURIComponent(pickup)}%0A` +
+        (stops.length ? `• Stops: ${encodeURIComponent(stops.join(' -> '))}%0A` : '') +
+        `• Destination: ${encodeURIComponent(drop)}%0A` +
+        `• Distance: ${encodeURIComponent(computedDistanceLabel)} (Est. ${encodeURIComponent(computedDurationLabel)})%0A` +
+        `• Date & Time: ${encodeURIComponent(date)} ${encodeURIComponent(time)}%0A` +
+        `• Passengers: ${encodeURIComponent(passengers)}%0A` +
+        `• Landmark: ${encodeURIComponent(landmark)}%0A` +
+        `• Notes: ${encodeURIComponent(notes)}%0A` +
+        `• Route Map: ${encodeURIComponent(routeMapsUrl)}`;
+
+      document.getElementById('whatsappLink').href = `https://wa.me/919876543210?text=${waMessage}`;
+      document.getElementById('summaryOverlay').classList.add('active');
+    }
+
+    function showToast(message) {
       const toast = document.getElementById('welcomeToast');
-      toast.textContent = msg;
+      toast.textContent = message;
       toast.style.display = 'block';
-      clearTimeout(window.toastTimer);
-      window.toastTimer = setTimeout(() => {
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
         toast.style.display = 'none';
-      }, 2800);
+      }, 3000);
     }
   </script>
 </body>
